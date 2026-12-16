@@ -413,6 +413,936 @@ export const DEMO_DESTINATIONS: DestinationRecord[] = [
       },
     ],
   },
+  {
+    id: "22222222-2222-4222-8222-222222222206",
+    slug: "egypt",
+    country_code: "EG",
+    image_url:
+      "https://images.unsplash.com/photo-1539768942893-daf53e448371?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1539768942893-daf53e448371?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: true,
+    is_published: true,
+    sort_order: 6,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Египет",
+        short_description: "Шарм-эль-Шейх, Хургада и древние пирамиды Гизы",
+        description:
+          "Красное море с коралловыми рифами, курорты All Inclusive и круизы по Нилу.",
+        popular_cities: ["Шарм-эль-Шейх", "Хургада", "Каир", "Луксор"],
+        country_info: {
+          visa: "Синайский штамп / виза по прилёте",
+          flight: "~5 ч 30 мин из Ташкента",
+          season: "Круглый год",
+        },
+        seo_title: "Туры в Египет — Шарм-эль-Шейх и Хургада",
+        seo_description: "Семейный и пляжный отдых в Египте с прямыми рейсами.",
+      },
+      {
+        locale: "uz",
+        name: "Misr",
+        short_description: "Sharm-el-Sheyx, Xurgada va qadimiy Giza ehromlari",
+        description:
+          "Marjon riflariga boy Qizil dengiz, All Inclusive kurortlar va Nil daryosi bo'ylab sayohatlar.",
+        popular_cities: ["Sharm-el-Sheyx", "Xurgada", "Qohira", "Luksor"],
+        country_info: {
+          visa: "Kelishda viza / Sinay muhri",
+          flight: "Toshkentdan ~5 soat 30 daqiqa",
+          season: "Yil bo'yi",
+        },
+        seo_title: "Misrga turlar — Sharm-el-Sheyx",
+        seo_description: "Qizil dengiz sohillarida qulay oilaviy dam olish.",
+      },
+      {
+        locale: "en",
+        name: "Egypt",
+        short_description: "Sharm El-Sheikh, Hurghada & ancient Giza pyramids",
+        description:
+          "Vibrant Red Sea coral reefs, All Inclusive resorts, and timeless Nile heritage.",
+        popular_cities: ["Sharm El-Sheikh", "Hurghada", "Cairo", "Luxor"],
+        country_info: {
+          visa: "Visa on arrival / Sinai stamp",
+          flight: "~5h 30m from Tashkent",
+          season: "Year-round",
+        },
+        seo_title: "Egypt Red Sea & Cairo Tours",
+        seo_description: "Red Sea resort packages and Nile cultural journeys.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222207",
+    slug: "georgia",
+    country_code: "GE",
+    image_url:
+      "https://images.unsplash.com/photo-1565008576549-57569a49371d?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1565008576549-57569a49371d?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: true,
+    is_published: true,
+    sort_order: 7,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Грузия",
+        short_description: "Тбилиси, Кавказские горы, Кахетия и Батуми",
+        description:
+          "Атмосферный старый Тбилиси, гастрономические маршруты, горнолыжный Гудаури и побережье Батуми.",
+        popular_cities: ["Тбилиси", "Батуми", "Гудаури", "Казбеги"],
+        country_info: {
+          visa: "Без визы до 365 дней",
+          flight: "~3 ч 30 мин из Ташкента",
+          season: "Круглый год",
+        },
+        seo_title: "Туры в Грузию из Ташкента",
+        seo_description: "Авторские и гастрономические туры по Грузии.",
+      },
+      {
+        locale: "uz",
+        name: "Gruziya",
+        short_description: "Tbilisi, Kavkaz tog'lari, Kaxetiya va Batumi",
+        description:
+          "Qadimiy Tbilisi ko'chalari, milliy taomlar, Gudauri tog'-chang'i kurorti va Batumi sohili.",
+        popular_cities: ["Tbilisi", "Batumi", "Gudauri", "Kazbegi"],
+        country_info: {
+          visa: "365 kungacha vizasiz",
+          flight: "Toshkentdan ~3 soat 30 daqiqa",
+          season: "Yil bo'yi",
+        },
+        seo_title: "Gruziyaga turlar — Tbilisi va Batumi",
+        seo_description: "Gruziya bo'ylab madaniy va tog' sayohatlari.",
+      },
+      {
+        locale: "en",
+        name: "Georgia",
+        short_description: "Tbilisi, Caucasus peaks, Kakheti & Batumi",
+        description:
+          "Historic Tbilisi charm, culinary heritage, Gudauri ski slopes, and Black Sea resorts.",
+        popular_cities: ["Tbilisi", "Batumi", "Gudauri", "Kazbegi"],
+        country_info: {
+          visa: "Visa-free up to 365 days",
+          flight: "~3h 30m from Tashkent",
+          season: "Year-round",
+        },
+        seo_title: "Georgia & Caucasus Tours",
+        seo_description: "Curated Tbilisi, Kazbegi, and Batumi journeys.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222208",
+    slug: "azerbaijan",
+    country_code: "AZ",
+    image_url:
+      "https://images.unsplash.com/photo-1596306499398-8d88944a5ec4?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1596306499398-8d88944a5ec4?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 8,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Азербайджан",
+        short_description: "Баку, Старый город Ичери-Шехер и горный курорт Шахдаг",
+        description:
+          "Огни современного Баку, каспийский бульвар, оздоровительный Нафталан и альпийский Шахдаг.",
+        popular_cities: ["Баку", "Шахдаг", "Габала", "Нафталан"],
+        country_info: {
+          visa: "Без визы до 90 дней",
+          flight: "~3 ч из Ташкента",
+          season: "Круглый год",
+        },
+        seo_title: "Туры в Азербайджан и Баку",
+        seo_description: "Уикенды в Баку и оздоровительные туры в Азербайджан.",
+      },
+      {
+        locale: "uz",
+        name: "Ozarbayjon",
+        short_description: "Boku, Icheri-Sheher va Shaxdag tog' kurorti",
+        description:
+          "Zamonaviy Boku, Kaspiy bo'yi, Naftalan sanatoriylari va Shaxdag tog' dam olish maskani.",
+        popular_cities: ["Boku", "Shaxdag", "Gabala", "Naftalan"],
+        country_info: {
+          visa: "90 kungacha vizasiz",
+          flight: "Toshkentdan ~3 soat",
+          season: "Yil bo'yi",
+        },
+        seo_title: "Ozarbayjon va Bokuga turlar",
+        seo_description: "Boku shahriga dam olish va sog'lomlashtirish turlari.",
+      },
+      {
+        locale: "en",
+        name: "Azerbaijan",
+        short_description: "Baku, Icherisheher Old City & Shahdag mountain resort",
+        description:
+          "Caspian seafront elegance, historic Baku, wellness retreats, and mountain escapes.",
+        popular_cities: ["Baku", "Shahdag", "Gabala", "Naftalan"],
+        country_info: {
+          visa: "Visa-free up to 90 days",
+          flight: "~3h from Tashkent",
+          season: "Year-round",
+        },
+        seo_title: "Azerbaijan & Baku Tours",
+        seo_description: "Baku city breaks and Shahdag mountain retreats.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222209",
+    slug: "saudi-arabia",
+    country_code: "SA",
+    image_url:
+      "https://images.unsplash.com/photo-1586724237569-f3d0c1dee8c6?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1586724237569-f3d0c1dee8c6?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 9,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Саудовская Аравия",
+        short_description: "Джидда, Эр-Рияд, оазис Аль-Ула и комфортные программы",
+        description:
+          "Древний оазис Аль-Ула, курорты Красного моря, деловой Эр-Рияд и паломнические поездки.",
+        popular_cities: ["Джидда", "Эр-Рияд", "Аль-Ула", "Медина"],
+        country_info: {
+          visa: "Электронная виза (eVisa)",
+          flight: "~5 ч из Ташкента",
+          season: "Октябрь — Апрель",
+        },
+        seo_title: "Туры в Саудовскую Аравию",
+        seo_description: "Культурные, деловые и паломнические поездки.",
+      },
+      {
+        locale: "uz",
+        name: "Saudiya Arabistoni",
+        short_description: "Jidda, Ar-Riyod, Al-Ula va qulay safar dasturlari",
+        description:
+          "Qadimiy Al-Ula vohasi, Qizil dengiz kurortlari, biznes Ar-Riyod va ziyorat dasturlari.",
+        popular_cities: ["Jidda", "Ar-Riyod", "Al-Ula", "Madina"],
+        country_info: {
+          visa: "Elektron viza (eVisa)",
+          flight: "Toshkentdan ~5 soat",
+          season: "Oktyabr — Aprel",
+        },
+        seo_title: "Saudiya Arabistoniga turlar",
+        seo_description: "Al-Ula, Jidda va Ar-Riyod bo'ylab sayohatlar.",
+      },
+      {
+        locale: "en",
+        name: "Saudi Arabia",
+        short_description: "Jeddah, Riyadh, AlUla heritage & Red Sea sanctuaries",
+        description:
+          "Monumental desert canyons of AlUla, cosmopolitan Riyadh, and pristine Red Sea resorts.",
+        popular_cities: ["Jeddah", "Riyadh", "AlUla", "Madinah"],
+        country_info: {
+          visa: "eVisa available",
+          flight: "~5h from Tashkent",
+          season: "October — April",
+        },
+        seo_title: "Saudi Arabia & AlUla Tours",
+        seo_description: "Luxury heritage and business journeys across Saudi Arabia.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222210",
+    slug: "qatar",
+    country_code: "QA",
+    image_url:
+      "https://images.unsplash.com/photo-1575986767340-5d17ae767ab0?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1575986767340-5d17ae767ab0?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 10,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Катар",
+        short_description: "Доха, пляжные курорты и восточная футуристика",
+        description:
+          "Музей исламского искусства, остров Жемчужина Катара и курорты высшего уровня в Дохе.",
+        popular_cities: ["Доха", "Лусаил"],
+        country_info: {
+          visa: "Без визы до 30 дней",
+          flight: "~3 ч 45 мин из Ташкента",
+          season: "Октябрь — Апрель",
+        },
+        seo_title: "Туры в Катар — Доха 5*",
+        seo_description: "Премиальный отдых и стоповер-программы в Дохе.",
+      },
+      {
+        locale: "uz",
+        name: "Qatar",
+        short_description: "Doha, sohil kurortlari va zamonaviy sharqona shahar",
+        description:
+          "Dohadagi hashamatli mehmonxonalar, Pearl-Qatar oroli va cho'l safarilari.",
+        popular_cities: ["Doha", "Lusail"],
+        country_info: {
+          visa: "30 kungacha vizasiz",
+          flight: "Toshkentdan ~3 soat 45 daqiqa",
+          season: "Oktyabr — Aprel",
+        },
+        seo_title: "Qatarga turlar — Doha",
+        seo_description: "Doha shahrida premium dam olish.",
+      },
+      {
+        locale: "en",
+        name: "Qatar",
+        short_description: "Doha, waterfront resorts & Arabian hospitality",
+        description:
+          "World-class museums, The Pearl-Qatar, and serene beach resorts in Doha.",
+        popular_cities: ["Doha", "Lusail"],
+        country_info: {
+          visa: "Visa-free up to 30 days",
+          flight: "~3h 45m from Tashkent",
+          season: "October — April",
+        },
+        seo_title: "Qatar & Doha Luxury Tours",
+        seo_description: "Curated city and beach escapes in Doha.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222211",
+    slug: "malaysia",
+    country_code: "MY",
+    image_url:
+      "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 11,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Малайзия",
+        short_description: "Куала-Лумпур, башни Петронас и остров Лангкави",
+        description:
+          "Гармония тропических островов Лангкави и динамичной столицы Куала-Лумпура.",
+        popular_cities: ["Куала-Лумпур", "Лангкави", "Пенанг"],
+        country_info: {
+          visa: "Без визы до 30 дней",
+          flight: "~7 ч 30 мин из Ташкента",
+          season: "Круглый год",
+        },
+        seo_title: "Туры в Малайзию",
+        seo_description: "Комбинированные туры Куала-Лумпур + Лангкави.",
+      },
+      {
+        locale: "uz",
+        name: "Malayziya",
+        short_description: "Kuala-Lumpur, Petronas minoralari va Langkavi oroli",
+        description:
+          "Langkavining tropik sohillari va zamonaviy Kuala-Lumpur shahrining uyg'unligi.",
+        popular_cities: ["Kuala-Lumpur", "Langkavi", "Penang"],
+        country_info: {
+          visa: "30 kungacha vizasiz",
+          flight: "Toshkentdan ~7 soat 30 daqiqa",
+          season: "Yil bo'yi",
+        },
+        seo_title: "Malayziyaga turlar",
+        seo_description: "Kuala-Lumpur va Langkaviga sayohat paketlari.",
+      },
+      {
+        locale: "en",
+        name: "Malaysia",
+        short_description: "Kuala Lumpur skyline & Langkawi island retreats",
+        description:
+          "Twin-center holidays pairing cosmopolitan Kuala Lumpur with Langkawi beaches.",
+        popular_cities: ["Kuala Lumpur", "Langkawi", "Penang"],
+        country_info: {
+          visa: "Visa-free up to 30 days",
+          flight: "~7h 30m from Tashkent",
+          season: "Year-round",
+        },
+        seo_title: "Malaysia Tours & Island Escapes",
+        seo_description: "Kuala Lumpur and Langkawi luxury travel packages.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222212",
+    slug: "indonesia",
+    country_code: "ID",
+    image_url:
+      "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 12,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Индонезия (Бали)",
+        short_description: "Джунгли Убуда, виллы Нуса-Дуа и закаты Улувату",
+        description:
+          "Эксклюзивные виллы среди рисовых террас Убуда и океанские курорты Бали.",
+        popular_cities: ["Бали (Убуд)", "Нуса-Дуа", "Семиньяк", "Улувату"],
+        country_info: {
+          visa: "Виза по прилёте",
+          flight: "Стыковочный рейс ~10 ч",
+          season: "Апрель — Октябрь",
+        },
+        seo_title: "Туры на Бали (Индонезия)",
+        seo_description: "Виллы, ретриты и пляжный отдых на острове Бали.",
+      },
+      {
+        locale: "uz",
+        name: "Indoneziya (Bali)",
+        short_description: "Ubud o'rmonlari, Nusa-Dua villalari va Uluwatu",
+        description:
+          "Ubudning yam-yashil terassalari va Nusa-Duadagi hashamatli okean kurortlari.",
+        popular_cities: ["Bali (Ubud)", "Nusa-Dua", "Seminyak", "Uluwatu"],
+        country_info: {
+          visa: "Kelishda viza",
+          flight: "Qulay reys ~10 soat",
+          season: "Aprel — Oktyabr",
+        },
+        seo_title: "Baliga turlar — Indoneziya",
+        seo_description: "Bali orolida villalar va premium hordiq.",
+      },
+      {
+        locale: "en",
+        name: "Indonesia (Bali)",
+        short_description: "Ubud rainforest villas & Nusa Dua coastal resorts",
+        description:
+          "Holistic jungle sanctuaries in Ubud paired with cliffside ocean resorts.",
+        popular_cities: ["Ubud", "Nusa Dua", "Seminyak", "Uluwatu"],
+        country_info: {
+          visa: "Visa on arrival",
+          flight: "~10h connecting flight",
+          season: "April — October",
+        },
+        seo_title: "Bali Luxury Villas & Retreats",
+        seo_description: "Bespoke Ubud and Nusa Dua itineraries in Bali.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222213",
+    slug: "vietnam",
+    country_code: "VN",
+    image_url:
+      "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 13,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Вьетнам",
+        short_description: "Остров Фукуок, Нячанг, Дананг и бухта Халонг",
+        description:
+          "Тёплое море на острове Фукуок, семейные курорты Нячанга и впечатляющие бухты.",
+        popular_cities: ["Фукуок", "Нячанг", "Дананг", "Ханой"],
+        country_info: {
+          visa: "Электронная виза / без визы на Фукуок",
+          flight: "~7 ч 20 мин из Ташкента",
+          season: "Ноябрь — Апрель",
+        },
+        seo_title: "Туры во Вьетнам — Фукуок и Нячанг",
+        seo_description: "Прямые туры на Фукуок и курорты Вьетнама.",
+      },
+      {
+        locale: "uz",
+        name: "Vyetnam",
+        short_description: "Fukuok oroli, Nyachang, Danang va Xalong ko'rfazi",
+        description:
+          "Fukuok orolidagi iliq dengiz, Nyachang oilaviy kurortlari va betakror tabiat.",
+        popular_cities: ["Fukuok", "Nyachang", "Danang", "Xanoy"],
+        country_info: {
+          visa: "eVisa / Fukuok oroliga vizasiz",
+          flight: "Toshkentdan ~7 soat 20 daqiqa",
+          season: "Noyabr — Aprel",
+        },
+        seo_title: "Vyetnamga turlar — Fukuok",
+        seo_description: "Fukuok va Nyachang kurortlariga dam olish turlari.",
+      },
+      {
+        locale: "en",
+        name: "Vietnam",
+        short_description: "Phu Quoc Island, Nha Trang, Danang & Ha Long Bay",
+        description:
+          "Tranquil island resorts on Phu Quoc, coastal Danang, and emerald Ha Long cruises.",
+        popular_cities: ["Phu Quoc", "Nha Trang", "Danang", "Hanoi"],
+        country_info: {
+          visa: "eVisa / Phu Quoc visa exemption",
+          flight: "~7h 20m from Tashkent",
+          season: "November — April",
+        },
+        seo_title: "Vietnam & Phu Quoc Tours",
+        seo_description: "Curated Phu Quoc and Vietnam coastal escapes.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222214",
+    slug: "italy",
+    country_code: "IT",
+    image_url:
+      "https://images.unsplash.com/photo-1515542622106-78bda8ba0e5b?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1515542622106-78bda8ba0e5b?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 14,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Италия",
+        short_description: "Рим, Милан, Венеция, Флоренция и озеро Комо",
+        description:
+          "Классическое искусство, шопинг в Милане, виллы на озере Комо и побережье Амальфи.",
+        popular_cities: ["Рим", "Милан", "Венеция", "Комо"],
+        country_info: {
+          visa: "Шенгенская виза (полное сопровождение)",
+          flight: "~7 ч из Ташкента",
+          season: "Апрель — Октябрь",
+        },
+        seo_title: "Туры в Италию — Рим, Милан, Комо",
+        seo_description: "Экскурсионные и luxury-туры по Италии.",
+      },
+      {
+        locale: "uz",
+        name: "Italiya",
+        short_description: "Rim, Milan, Venetsiya, Florensiya va Komo ko'li",
+        description:
+          "Klassik san'at, Milanda xaridlar, Komo ko'li bo'yidagi villalar va Amalfi sohili.",
+        popular_cities: ["Rim", "Milan", "Venetsiya", "Komo"],
+        country_info: {
+          visa: "Shengen vizasi (to'liq ko'mak)",
+          flight: "Toshkentdan ~7 soat",
+          season: "Aprel — Oktyabr",
+        },
+        seo_title: "Italiyaga turlar — Rim va Milan",
+        seo_description: "Italiya bo'ylab madaniy va eksklyuziv sayohatlar.",
+      },
+      {
+        locale: "en",
+        name: "Italy",
+        short_description: "Rome, Milan, Venice, Florence & Lake Como",
+        description:
+          "Timeless architecture, Milan fashion, Lake Como villas, and Amalfi Coast journeys.",
+        popular_cities: ["Rome", "Milan", "Venice", "Lake Como"],
+        country_info: {
+          visa: "Schengen visa assistance",
+          flight: "~7h from Tashkent",
+          season: "April — October",
+        },
+        seo_title: "Italy Signature Tours",
+        seo_description: "Private cultural and luxury escapes across Italy.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222215",
+    slug: "france",
+    country_code: "FR",
+    image_url:
+      "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 15,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Франция",
+        short_description: "Париж, Лазурный берег и замки Луары",
+        description:
+          "Бутик-отели Парижа, семейный Диснейленд и утончённый отдых в Ницце и Каннах.",
+        popular_cities: ["Париж", "Ницца", "Канны", "Куршевель"],
+        country_info: {
+          visa: "Шенгенская виза",
+          flight: "~7 ч 30 мин из Ташкента",
+          season: "Круглый год",
+        },
+        seo_title: "Туры во Францию — Париж и Лазурный берег",
+        seo_description: "Романтические, семейные и VIP-туры во Францию.",
+      },
+      {
+        locale: "uz",
+        name: "Fransiya",
+        short_description: "Parij, Moviy sohil va Luara qal'alari",
+        description:
+          "Parij butik-mehmonxonalari, oilaviy Disneylend hamda Nitssa va Kann kurortlari.",
+        popular_cities: ["Parij", "Nitssa", "Kann", "Kurshevel"],
+        country_info: {
+          visa: "Shengen vizasi",
+          flight: "Toshkentdan ~7 soat 30 daqiqa",
+          season: "Yil bo'yi",
+        },
+        seo_title: "Fransiyaga turlar — Parij",
+        seo_description: "Parij va Moviy sohil bo'ylab sayohat dasturlari.",
+      },
+      {
+        locale: "en",
+        name: "France",
+        short_description: "Paris, French Riviera & Alpine resorts",
+        description:
+          "Haute hospitality in Paris, family Disneyland escapes, Nice, and Cannes.",
+        popular_cities: ["Paris", "Nice", "Cannes", "Courchevel"],
+        country_info: {
+          visa: "Schengen visa",
+          flight: "~7h 30m from Tashkent",
+          season: "Year-round",
+        },
+        seo_title: "France & Paris Curated Tours",
+        seo_description: "Bespoke Paris and French Riviera travel.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222216",
+    slug: "switzerland",
+    country_code: "CH",
+    image_url:
+      "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 16,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Швейцария",
+        short_description: "Цюрих, Женева, Альпы и панорамные поезда",
+        description:
+          "Альпийские шале, оздоровительные клиники, Цюрих, Женева и панорамный Glacier Express.",
+        popular_cities: ["Цюрих", "Женева", "Люцерн", "Церматт"],
+        country_info: {
+          visa: "Шенгенская виза",
+          flight: "Стыковочный рейс ~8 ч",
+          season: "Круглый год",
+        },
+        seo_title: "Туры в Швейцарию",
+        seo_description: "Премиальный отдых в Альпах и городах Швейцарии.",
+      },
+      {
+        locale: "uz",
+        name: "Shveysariya",
+        short_description: "Syurix, Jeneva, Alp tog'lari va panoramali poyezdlar",
+        description:
+          "Alp kurortlari, Syurix va Jenevada biznes va sog'lomlashtirish safarlari.",
+        popular_cities: ["Syurix", "Jeneva", "Lyutsern", "Sermatt"],
+        country_info: {
+          visa: "Shengen vizasi",
+          flight: "Qulay reys ~8 soat",
+          season: "Yil bo'yi",
+        },
+        seo_title: "Shveysariyaga turlar",
+        seo_description: "Alp tog'lari va Shveysariya shaharlariga sayohat.",
+      },
+      {
+        locale: "en",
+        name: "Switzerland",
+        short_description: "Zurich, Geneva, Swiss Alps & scenic rail journeys",
+        description:
+          "Alpine sanctuaries, Swiss wellness clinics, and panoramic rail adventures.",
+        popular_cities: ["Zurich", "Geneva", "Lucerne", "Zermatt"],
+        country_info: {
+          visa: "Schengen visa",
+          flight: "~8h connecting flight",
+          season: "Year-round",
+        },
+        seo_title: "Switzerland Alpine & City Tours",
+        seo_description: "Luxury Swiss Alps and lakeside itineraries.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222217",
+    slug: "spain",
+    country_code: "ES",
+    image_url:
+      "https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 17,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Испания",
+        short_description: "Барселона, Мадрид, Марбелья и Тенерифе",
+        description:
+          "Шедевры Гауди в Барселоне, пляжи Коста-дель-Соль и вечная весна на Тенерифе.",
+        popular_cities: ["Барселона", "Мадрид", "Марбелья", "Тенерифе"],
+        country_info: {
+          visa: "Шенгенская виза",
+          flight: "Стыковочный рейс ~9 ч",
+          season: "Май — Октябрь",
+        },
+        seo_title: "Туры в Испанию — Барселона и Тенерифе",
+        seo_description: "Отдых в Барселоне, Марбелье и на Канарских островах.",
+      },
+      {
+        locale: "uz",
+        name: "Ispaniya",
+        short_description: "Barselona, Madrid, Marbelya va Tenerife",
+        description:
+          "Barselonadagi Gaudi me'morchiligi, O'rta yer dengizi sohillari va Tenerife oroli.",
+        popular_cities: ["Barselona", "Madrid", "Marbelya", "Tenerife"],
+        country_info: {
+          visa: "Shengen vizasi",
+          flight: "Qulay reys ~9 soat",
+          season: "May — Oktyabr",
+        },
+        seo_title: "Ispaniyaga turlar — Barselona",
+        seo_description: "Barselona va Tenerife bo'ylab sayohat paketlari.",
+      },
+      {
+        locale: "en",
+        name: "Spain",
+        short_description: "Barcelona, Madrid, Marbella & Tenerife",
+        description:
+          "Gaudi landmarks, Andalusian resorts, and year-round Atlantic sunshine in Tenerife.",
+        popular_cities: ["Barcelona", "Madrid", "Marbella", "Tenerife"],
+        country_info: {
+          visa: "Schengen visa",
+          flight: "~9h connecting flight",
+          season: "May — October",
+        },
+        seo_title: "Spain & Barcelona Luxury Tours",
+        seo_description: "Barcelona, Marbella, and Tenerife travel packages.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222218",
+    slug: "japan",
+    country_code: "JP",
+    image_url:
+      "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 18,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Япония",
+        short_description: "Токио, Киото, Осака и цветение сакуры",
+        description:
+          "Футуристический Токио, древние храмы Киото, рёканы с онсэнами и скоростные поезда Синкансэн.",
+        popular_cities: ["Токио", "Киото", "Осака", "Фудзи"],
+        country_info: {
+          visa: "Виза (сопровождение агентства)",
+          flight: "~8 ч 30 мин из Ташкента",
+          season: "Март — Май, Октябрь — Ноябрь",
+        },
+        seo_title: "Туры в Японию — Токио и Киото",
+        seo_description: "Авторские путешествия в Японию на сезон сакуры и момидзи.",
+      },
+      {
+        locale: "uz",
+        name: "Yaponiya",
+        short_description: "Tokio, Kioto, Osaka va sakura gullashi",
+        description:
+          "Zamonaviy Tokio, qadimiy Kioto ibodatxonalari va Shinkansen tezyurar poyezdlari.",
+        popular_cities: ["Tokio", "Kioto", "Osaka", "Fudzi"],
+        country_info: {
+          visa: "Viza (agentlik ko'magi)",
+          flight: "Toshkentdan ~8 soat 30 daqiqa",
+          season: "Mart — May, Oktyabr — Noyabr",
+        },
+        seo_title: "Yaponiyaga turlar — Tokio va Kioto",
+        seo_description: "Tokio va Kioto bo'ylab mualliflik turlari.",
+      },
+      {
+        locale: "en",
+        name: "Japan",
+        short_description: "Tokyo, Kyoto, Osaka & cherry blossom trails",
+        description:
+          "Neon Tokyo, historic Kyoto ryokans, Mount Fuji vistas, and Shinkansen bullet rail.",
+        popular_cities: ["Tokyo", "Kyoto", "Osaka", "Mount Fuji"],
+        country_info: {
+          visa: "Tourist visa with agency support",
+          flight: "~8h 30m from Tashkent",
+          season: "March — May, October — November",
+        },
+        seo_title: "Japan Tokyo & Kyoto Tours",
+        seo_description: "Curated cultural journeys across Japan.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222219",
+    slug: "south-korea",
+    country_code: "KR",
+    image_url:
+      "https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 19,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Южная Корея",
+        short_description: "Сеул, Пусан, остров Чеджу и медицинский туризм",
+        description:
+          "Динамичный Сеул, дворцы династии Чосон, прибрежный Пусан и оздоровительные программы.",
+        popular_cities: ["Сеул", "Пусан", "Чеджу"],
+        country_info: {
+          visa: "Виза / K-ETA",
+          flight: "~6 ч 30 мин из Ташкента",
+          season: "Весна и Осень",
+        },
+        seo_title: "Туры в Южную Корею — Сеул и Пусан",
+        seo_description: "Экскурсионные, деловые и медицинские туры в Корею.",
+      },
+      {
+        locale: "uz",
+        name: "Janubiy Koreya",
+        short_description: "Seul, Pusan, Jeju oroli va tibbiy turizm",
+        description:
+          "Zamonaviy Seul, qadimiy saroylar, Pusan sohili va sog'lomlashtirish dasturlari.",
+        popular_cities: ["Seul", "Pusan", "Jeju"],
+        country_info: {
+          visa: "Viza / K-ETA",
+          flight: "Toshkentdan ~6 soat 30 daqiqa",
+          season: "Bahor va Kuz",
+        },
+        seo_title: "Janubiy Koreyaga turlar — Seul",
+        seo_description: "Seul, Pusan va Jejuga sayohat dasturlari.",
+      },
+      {
+        locale: "en",
+        name: "South Korea",
+        short_description: "Seoul, Busan, Jeju Island & wellness travel",
+        description:
+          "Royal palaces and cutting-edge design in Seoul alongside Busan and Jeju Island.",
+        popular_cities: ["Seoul", "Busan", "Jeju"],
+        country_info: {
+          visa: "Visa / K-ETA",
+          flight: "~6h 30m from Tashkent",
+          season: "Spring & Autumn",
+        },
+        seo_title: "South Korea & Seoul Tours",
+        seo_description: "Curated Seoul, Busan, and Jeju travel packages.",
+      },
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222220",
+    slug: "kazakhstan",
+    country_code: "KZ",
+    image_url:
+      "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=1400&q=80",
+    gallery_urls: [
+      "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=1400&q=80",
+    ],
+    is_popular: false,
+    is_published: true,
+    sort_order: 20,
+    created_at: nowIso,
+    updated_at: nowIso,
+    destination_translations: [
+      {
+        locale: "ru",
+        name: "Казахстан",
+        short_description: "Алматы, горный курорт Шымбулак, Чарын и Астана",
+        description:
+          "Уикенды в горах Заилийского Алатау, Большое Алматинское озеро и деловые поездки в Астану.",
+        popular_cities: ["Алматы", "Астана", "Шымбулак"],
+        country_info: {
+          visa: "Без визы до 30 дней",
+          flight: "~1 ч 30 мин из Ташкента",
+          season: "Круглый год",
+        },
+        seo_title: "Туры в Казахстан — Алматы и Астана",
+        seo_description: "Горные уикенды и корпоративные поездки в Казахстан.",
+      },
+      {
+        locale: "uz",
+        name: "Qozog'iston",
+        short_description: "Olmaota, Shimbuloq tog' kurorti va Ostona",
+        description:
+          "Olmaota tog'lari, Charyn kanyoni va Ostona shahriga qulay hafta oxiri turlari.",
+        popular_cities: ["Olmaota", "Ostona", "Shimbuloq"],
+        country_info: {
+          visa: "30 kungacha vizasiz",
+          flight: "Toshkentdan ~1 soat 30 daqiqa",
+          season: "Yil bo'yi",
+        },
+        seo_title: "Qozog'istonga turlar — Olmaota",
+        seo_description: "Olmaota va Shimbuloqqa dam olish hamda biznes turlari.",
+      },
+      {
+        locale: "en",
+        name: "Kazakhstan",
+        short_description: "Almaty, Shymbulak alpine resort & Astana",
+        description:
+          "Scenic Tian Shan peaks, Charyn Canyon weekends, and corporate summits in Astana.",
+        popular_cities: ["Almaty", "Astana", "Shymbulak"],
+        country_info: {
+          visa: "Visa-free up to 30 days",
+          flight: "~1h 30m from Tashkent",
+          season: "Year-round",
+        },
+        seo_title: "Kazakhstan & Almaty Weekend Tours",
+        seo_description: "Almaty mountain escapes and Astana business travel.",
+      },
+    ],
+  },
 ];
 
 export const DEMO_TOURS: TourRecord[] = [
@@ -1513,6 +2443,13 @@ function createInitialDemoState(): DemoStoreState {
 export function getDemoStore(): DemoStoreState {
   if (!globalThis.__tourismDemoStore) {
     globalThis.__tourismDemoStore = createInitialDemoState();
+  } else {
+    // Ensure newly added default destinations are available even across HMR reloads
+    for (const defDest of DEMO_DESTINATIONS) {
+      if (!globalThis.__tourismDemoStore.destinations.some((d) => d.id === defDest.id)) {
+        globalThis.__tourismDemoStore.destinations.push(structuredClone(defDest));
+      }
+    }
   }
   return globalThis.__tourismDemoStore;
 }
