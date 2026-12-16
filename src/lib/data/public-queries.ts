@@ -1,0 +1,305 @@
+import { cache } from "react";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getDemoStore, DEMO_SETTINGS } from "./demo-store";
+import { pickTranslation } from "@/lib/i18n/config";
+import type {
+  BannerRecord,
+  CategoryRecord,
+  DestinationRecord,
+  Locale,
+  PageRecord,
+  ReviewRecord,
+  SiteSettingsMap,
+  TourRecord,
+} from "@/types/database";
+
+export interface TourCatalogFilters {
+  locale: Locale;
+  q?: string;
+  countrySlug?: string;
+  city?: string;
+  categorySlug?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  duration?: "short" | "medium" | "long" | "";
+  sort?: "popular" | "price_asc" | "price_desc" | "newest";
+  specialOnly?: boolean;
+  featuredOnly?: boolean;
+}
+
+export const getSiteSettings = cache(async (): Promise<SiteSettingsMap> => {
+  if (!isSupabaseConfigured()) {
+    return getDemoStore().settings;
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return DEMO_SETTINGS;
+
+  const { data } = await supabase.from("site_settings").select("key, value");
+  if (!data || data.length === 0) return DEMO_SETTINGS;
+
+  const mapped: Record<string, unknown> = {};
+  for (const row of data) {
+    mapped[row.key] = row.value;
+  }
+
+  return {
+    brand: (mapped.brand as SiteSettingsMap["brand"]) ?? DEMO_SETTINGS.brand,
+    contacts: (mapped.contacts as SiteSettingsMap["contacts"]) ?? DEMO_SETTINGS.contacts,
+  };
+});
+
+export const getHeroBanner = cache(async (): Promise<BannerRecord> => {
+  if (!isSupabaseConfigured()) {
+    return getDemoStore().banner;
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return getDemoStore().banner;
+
+  const { data } = await supabase
+    .from("banners")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  return (data as BannerRecord | null) ?? getDemoStore().banner;
+});
+
+export const getCategories = cache(async (): Promise<CategoryRecord[]> => {
+  if (!isSupabaseConfigured()) {
+    return getDemoStore().categories.filter((c) => c.is_active);
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return getDemoStore().categories;
+
+  const { data } = await supabase
+    .from("categories")
+    .select("*, category_translations(*)")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  return (data as CategoryRecord[] | null) ?? [];
+});
+
+export const getDestinations = cache(async (): Promise<(DestinationRecord & { tours_count: number })[]> => {
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const publishedTours = store.tours.filter((t) => t.status === "published");
+    return store.destinations
+      .filter((d) => d.is_published)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((d) => ({
+        ...d,
+        tours_count: publishedTours.filter((t) => t.destination_id === d.id).length,
+      }));
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return [];
+
+  const [{ data: dests }, { data: tours }] = await Promise.all([
+    supabase
+      .from("destinations")
+      .select("*, destination_translations(*)")
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true }),
+    supabase.from("tours").select("id, destination_id").eq("status", "published"),
+  ]);
+
+  const counts = new Map<string, number>();
+  for (const t of tours ?? []) {
+    if (t.destination_id) {
+      counts.set(t.destination_id, (counts.get(t.destination_id) ?? 0) + 1);
+    }
+  }
+
+  return ((dests as DestinationRecord[] | null) ?? []).map((d) => ({
+    ...d,
+    tours_count: counts.get(d.id) ?? 0,
+  }));
+});
+
+export async function getDestinationBySlug(slug: string): Promise<DestinationRecord | null> {
+  if (!isSupabaseConfigured()) {
+    return (
+      getDemoStore().destinations.find((d) => d.slug === slug && d.is_published) ?? null
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return null;
+
+  const { data } = await supabase
+    .from("destinations")
+    .select("*, destination_translations(*)")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  return (data as DestinationRecord | null) ?? null;
+}
+
+export async function getPublishedTours(filters: TourCatalogFilters): Promise<TourRecord[]> {
+  let tours: TourRecord[] = [];
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    tours = store.tours
+      .filter((t) => t.status === "published")
+      .map((t) => ({
+        ...t,
+        destination: store.destinations.find((d) => d.id === t.destination_id) ?? null,
+        category: store.categories.find((c) => c.id === t.category_id) ?? null,
+      }));
+  } else {
+    const supabase = await createServerSupabaseClient();
+    if (supabase) {
+      const { data } = await supabase
+        .from("tours")
+        .select(
+          `
+          *,
+          tour_translations(*),
+          tour_images(*),
+          destination:destinations(*, destination_translations(*)),
+          category:categories(*, category_translations(*))
+        `
+        )
+        .eq("status", "published")
+        .order("sort_order", { ascending: true });
+
+      tours = (data as TourRecord[] | null) ?? [];
+    }
+  }
+
+  // Apply rich filters uniformly
+  const qLower = filters.q?.trim().toLowerCase();
+  const cityLower = filters.city?.trim().toLowerCase();
+
+  let filtered = tours.filter((tour) => {
+    if (filters.featuredOnly && !tour.is_featured) return false;
+    if (filters.specialOnly && !tour.is_special_offer) return false;
+    if (filters.countrySlug && tour.destination?.slug !== filters.countrySlug) return false;
+    if (filters.categorySlug && tour.category?.slug !== filters.categorySlug) return false;
+    if (typeof filters.minPrice === "number" && tour.base_price < filters.minPrice) return false;
+    if (typeof filters.maxPrice === "number" && tour.base_price > filters.maxPrice) return false;
+
+    if (filters.duration === "short" && tour.days > 4) return false;
+    if (filters.duration === "medium" && (tour.days < 5 || tour.days > 7)) return false;
+    if (filters.duration === "long" && tour.days < 8) return false;
+
+    const tr = pickTranslation(tour.tour_translations, filters.locale);
+    if (cityLower) {
+      const cityVal = (tr?.city ?? "").toLowerCase();
+      if (!cityVal.includes(cityLower)) return false;
+    }
+
+    if (qLower) {
+      const destTr = pickTranslation(tour.destination?.destination_translations, filters.locale);
+      const haystack = [
+        tr?.title ?? "",
+        tr?.city ?? "",
+        tr?.short_description ?? "",
+        destTr?.name ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(qLower)) return false;
+    }
+
+    return true;
+  });
+
+  // Sort
+  const sort = filters.sort ?? "popular";
+  filtered = [...filtered].sort((a, b) => {
+    if (sort === "price_asc") return a.base_price - b.base_price;
+    if (sort === "price_desc") return b.base_price - a.base_price;
+    if (sort === "newest") {
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    }
+    return b.popularity_score - a.popularity_score || a.sort_order - b.sort_order;
+  });
+
+  return filtered;
+}
+
+export async function getTourBySlug(slug: string): Promise<TourRecord | null> {
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const found = store.tours.find((t) => t.slug === slug && t.status === "published");
+    if (!found) return null;
+    return {
+      ...found,
+      destination: store.destinations.find((d) => d.id === found.destination_id) ?? null,
+      category: store.categories.find((c) => c.id === found.category_id) ?? null,
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return null;
+
+  const { data } = await supabase
+    .from("tours")
+    .select(
+      `
+      *,
+      tour_translations(*),
+      tour_images(*),
+      destination:destinations(*, destination_translations(*)),
+      category:categories(*, category_translations(*))
+    `
+    )
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+
+  return (data as TourRecord | null) ?? null;
+}
+
+export async function getSimilarTours(tour: TourRecord, locale: Locale): Promise<TourRecord[]> {
+  const all = await getPublishedTours({ locale, sort: "popular" });
+  return all
+    .filter(
+      (t) =>
+        t.id !== tour.id &&
+        (t.destination_id === tour.destination_id || t.category_id === tour.category_id)
+    )
+    .slice(0, 3);
+}
+
+export const getPublishedReviews = cache(async (): Promise<ReviewRecord[]> => {
+  if (!isSupabaseConfigured()) {
+    return getDemoStore().reviews.filter((r) => r.status === "published");
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("reviews")
+    .select("*, reviews_translations(*)")
+    .eq("status", "published")
+    .order("is_featured", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  return (data as ReviewRecord[] | null) ?? [];
+});
+
+export async function getPageBySlug(slug: string): Promise<PageRecord | null> {
+  if (!isSupabaseConfigured()) {
+    return getDemoStore().pages.find((p) => p.slug === slug && p.is_published) ?? null;
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return null;
+
+  const { data } = await supabase
+    .from("pages")
+    .select("*, page_translations(*)")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  return (data as PageRecord | null) ?? null;
+}

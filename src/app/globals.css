@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #101d2c;
+  --warm-white: #f8f7f3;
+  --gold: #c6a66b;
+  --gold-hover: #b49256;
+  --soft-gray: #e9eaec;
+  --dark-text: #222831;
+}
+
+@theme inline {
+  --color-navy: var(--navy);
+  --color-warm-white: var(--warm-white);
+  --color-gold: var(--gold);
+  --color-gold-hover: var(--gold-hover);
+  --color-soft-gray: var(--soft-gray);
+  --color-dark-text: var(--dark-text);
+  --font-sans: var(--font-inter), var(--font-manrope), system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--warm-white);
+  color: var(--dark-text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}

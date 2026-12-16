@@ -1,0 +1,973 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getDemoStore } from "@/lib/data/demo-store";
+import { DEMO_ADMIN_COOKIE, requireStaff } from "@/lib/auth/session";
+import { requestStatusSchema, tourUpsertSchema } from "@/lib/validation/schemas";
+import { validateImageUpload } from "@/lib/security/rate-limit";
+import { slugify } from "@/lib/utils";
+import type {
+  AppRole,
+  Locale,
+  RequestStatus,
+  ReviewStatus,
+  TourImageRecord,
+  TourRecord,
+  TourStatus,
+  TourTranslation,
+} from "@/types/database";
+
+async function recordActivity(
+  actorId: string,
+  actorName: string,
+  action: string,
+  entityType: string,
+  entityId: string | null,
+  metadata: Record<string, unknown> = {}
+) {
+  if (!isSupabaseConfigured()) {
+    getDemoStore().activityLogs.unshift({
+      id: `log-${Date.now()}`,
+      actor_id: actorId,
+      actor_name: actorName,
+      action,
+      entity_type: entityType,
+      entity_id: entityId,
+      metadata,
+      created_at: new Date().toISOString(),
+    });
+    return;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return;
+  await supabase.from("activity_logs").insert({
+    actor_id: actorId,
+    action,
+    entity_type: entityType,
+    entity_id: entityId,
+    metadata,
+  });
+}
+
+// =============================================================================
+// AUTHENTICATION
+// =============================================================================
+export async function loginAdminAction(formData: {
+  email?: string;
+  password?: string;
+  demoRole?: AppRole;
+}) {
+  if (!isSupabaseConfigured()) {
+    const role: AppRole =
+      formData.demoRole && ["admin", "manager", "content_manager"].includes(formData.demoRole)
+        ? formData.demoRole
+        : "admin";
+    const cookieStore = await cookies();
+    cookieStore.set(DEMO_ADMIN_COOKIE, role, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 12,
+    });
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase client unavailable" };
+
+  const email = (formData.email ?? "").trim();
+  const password = formData.password ?? "";
+  if (!email || !password) {
+    return { ok: false as const, error: "Email and password are required." };
+  }
+
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) {
+    return { ok: false as const, error: error?.message ?? "Invalid credentials" };
+  }
+
+  const { data: profile } = await supabase
+    .from("users")
+    .select("is_active, user_roles(role)")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
+  if (!profile || !profile.is_active) {
+    await supabase.auth.signOut();
+    return { ok: false as const, error: "Account is not an active staff member." };
+  }
+
+  return { ok: true as const };
+}
+
+export async function logoutAdminAction() {
+  if (!isSupabaseConfigured()) {
+    const cookieStore = await cookies();
+    cookieStore.delete(DEMO_ADMIN_COOKIE);
+    redirect("/admin/login");
+  }
+  const supabase = await createServerSupabaseClient();
+  if (supabase) {
+    await supabase.auth.signOut();
+  }
+  redirect("/admin/login");
+}
+
+// =============================================================================
+// TOURS MANAGEMENT
+// =============================================================================
+export interface TourFormPayload {
+  id?: string;
+  slug: string;
+  destination_id: string | null;
+  category_id: string | null;
+  tour_type: "international" | "domestic" | "corporate";
+  travel_type: "group" | "individual" | "family" | "vip";
+  base_price: number;
+  old_price: number | null;
+  currency: string;
+  price_type: "per_person" | "per_package";
+  days: number;
+  nights: number;
+  start_date: string | null;
+  end_date: string | null;
+  available_seats: number | null;
+  hotel_name: string | null;
+  hotel_category: string | null;
+  room_type: string | null;
+  meal_plan: string | null;
+  status: TourStatus;
+  is_featured: boolean;
+  is_special_offer: boolean;
+  sort_order: number;
+  translations: Record<Locale, TourTranslation>;
+  images: Omit<TourImageRecord, "tour_id">[];
+}
+
+export async function upsertTourAction(payload: TourFormPayload) {
+  const staff = await requireStaff(["admin", "content_manager"]);
+  const parsed = tourUpsertSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { ok: false as const, error: parsed.error.issues[0]?.message ?? "Invalid tour fields" };
+  }
+
+  const cleanSlug = slugify(payload.slug || payload.translations.ru.title || "tour");
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const now = new Date().toISOString();
+    const id = payload.id || `tour-${Date.now()}`;
+    const existingIdx = store.tours.findIndex((t) => t.id === id);
+
+    const record: TourRecord = {
+      id,
+      slug: cleanSlug,
+      destination_id: payload.destination_id || null,
+      category_id: payload.category_id || null,
+      tour_type: payload.tour_type,
+      travel_type: payload.travel_type,
+      base_price: Number(payload.base_price),
+      old_price: payload.old_price ? Number(payload.old_price) : null,
+      currency: payload.currency || "USD",
+      price_type: payload.price_type,
+      days: Number(payload.days),
+      nights: Number(payload.nights),
+      start_date: payload.start_date || null,
+      end_date: payload.end_date || null,
+      available_seats: payload.available_seats ?? null,
+      hotel_name: payload.hotel_name || null,
+      hotel_category: payload.hotel_category || null,
+      room_type: payload.room_type || null,
+      meal_plan: payload.meal_plan || null,
+      status: payload.status,
+      is_featured: payload.is_featured,
+      is_special_offer: payload.is_special_offer,
+      sort_order: Number(payload.sort_order) || 0,
+      popularity_score: existingIdx >= 0 ? store.tours[existingIdx].popularity_score : 50,
+      created_at: existingIdx >= 0 ? store.tours[existingIdx].created_at : now,
+      updated_at: now,
+      tour_translations: (["ru", "uz", "en"] as Locale[]).map((loc) => ({
+        ...payload.translations[loc],
+        locale: loc,
+        tour_id: id,
+      })),
+      tour_images: payload.images.map((img, idx) => ({
+        ...img,
+        id: img.id || `img-${Date.now()}-${idx}`,
+        tour_id: id,
+        sort_order: idx + 1,
+      })),
+    };
+
+    if (existingIdx >= 0) {
+      store.tours[existingIdx] = record;
+    } else {
+      store.tours.unshift(record);
+    }
+
+    await recordActivity(staff.userId, staff.fullName, existingIdx >= 0 ? "update_tour" : "create_tour", "tour", id, {
+      slug: cleanSlug,
+      status: payload.status,
+    });
+    revalidatePath("/admin/tours");
+    revalidatePath("/ru/tours");
+    revalidatePath("/uz/tours");
+    revalidatePath("/en/tours");
+    return { ok: true as const, id };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const tourRow = {
+    slug: cleanSlug,
+    destination_id: payload.destination_id || null,
+    category_id: payload.category_id || null,
+    tour_type: payload.tour_type,
+    travel_type: payload.travel_type,
+    base_price: Number(payload.base_price),
+    old_price: payload.old_price ? Number(payload.old_price) : null,
+    currency: payload.currency || "USD",
+    price_type: payload.price_type,
+    days: Number(payload.days),
+    nights: Number(payload.nights),
+    start_date: payload.start_date || null,
+    end_date: payload.end_date || null,
+    available_seats: payload.available_seats ?? null,
+    hotel_name: payload.hotel_name || null,
+    hotel_category: payload.hotel_category || null,
+    room_type: payload.room_type || null,
+    meal_plan: payload.meal_plan || null,
+    status: payload.status,
+    is_featured: payload.is_featured,
+    is_special_offer: payload.is_special_offer,
+    sort_order: Number(payload.sort_order) || 0,
+    created_by: staff.userId,
+  };
+
+  let tourId = payload.id;
+  if (tourId) {
+    const { error } = await supabase.from("tours").update(tourRow).eq("id", tourId);
+    if (error) return { ok: false as const, error: error.message };
+  } else {
+    const { data, error } = await supabase.from("tours").insert(tourRow).select("id").single();
+    if (error || !data) return { ok: false as const, error: error?.message ?? "Failed to create tour" };
+    tourId = data.id;
+  }
+
+  const translationsRows = (["ru", "uz", "en"] as Locale[]).map((loc) => ({
+    tour_id: tourId,
+    locale: loc,
+    title: payload.translations[loc]?.title || payload.translations.ru.title || cleanSlug,
+    city: payload.translations[loc]?.city || null,
+    short_description: payload.translations[loc]?.short_description || null,
+    full_description: payload.translations[loc]?.full_description || null,
+    included_items: payload.translations[loc]?.included_items ?? [],
+    excluded_items: payload.translations[loc]?.excluded_items ?? [],
+    itinerary: payload.translations[loc]?.itinerary ?? [],
+    additional_conditions: payload.translations[loc]?.additional_conditions || null,
+    seo_title: payload.translations[loc]?.seo_title || null,
+    seo_description: payload.translations[loc]?.seo_description || null,
+  }));
+
+  const { error: trErr } = await supabase
+    .from("tour_translations")
+    .upsert(translationsRows, { onConflict: "tour_id,locale" });
+  if (trErr) return { ok: false as const, error: trErr.message };
+
+  await supabase.from("tour_images").delete().eq("tour_id", tourId);
+  if (payload.images.length > 0) {
+    await supabase.from("tour_images").insert(
+      payload.images.map((img, idx) => ({
+        tour_id: tourId,
+        storage_path: img.storage_path || null,
+        url: img.url,
+        is_main: img.is_main || idx === 0,
+        sort_order: idx + 1,
+        alt_ru: img.alt_ru || null,
+        alt_uz: img.alt_uz || null,
+        alt_en: img.alt_en || null,
+      }))
+    );
+  }
+
+  await recordActivity(
+    staff.userId,
+    staff.fullName,
+    payload.id ? "update_tour" : "create_tour",
+    "tour",
+    tourId ?? null,
+    { slug: cleanSlug, status: payload.status }
+  );
+
+  revalidatePath("/admin/tours");
+  revalidatePath("/ru/tours");
+  revalidatePath("/uz/tours");
+  revalidatePath("/en/tours");
+  return { ok: true as const, id: tourId };
+}
+
+export async function updateTourStatusAction(tourId: string, status: TourStatus) {
+  const staff = await requireStaff(["admin", "content_manager"]);
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const tour = store.tours.find((t) => t.id === tourId);
+    if (!tour) return { ok: false as const, error: "Tour not found" };
+    tour.status = status;
+    tour.updated_at = new Date().toISOString();
+    await recordActivity(staff.userId, staff.fullName, "change_tour_status", "tour", tourId, { status });
+    revalidatePath("/admin/tours");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { error } = await supabase.from("tours").update({ status }).eq("id", tourId);
+  if (error) return { ok: false as const, error: error.message };
+
+  await recordActivity(staff.userId, staff.fullName, "change_tour_status", "tour", tourId, { status });
+  revalidatePath("/admin/tours");
+  return { ok: true as const };
+}
+
+export async function duplicateTourAction(tourId: string) {
+  const staff = await requireStaff(["admin", "content_manager"]);
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const original = store.tours.find((t) => t.id === tourId);
+    if (!original) return { ok: false as const, error: "Tour not found" };
+    const newId = `tour-${Date.now()}`;
+    const copy: TourRecord = structuredClone(original);
+    copy.id = newId;
+    copy.slug = `${original.slug}-copy-${Date.now().toString().slice(-4)}`;
+    copy.status = "draft";
+    copy.created_at = new Date().toISOString();
+    copy.updated_at = copy.created_at;
+    copy.tour_translations = copy.tour_translations.map((t) => ({
+      ...t,
+      tour_id: newId,
+      title: `${t.title} (Copy)`,
+    }));
+    store.tours.unshift(copy);
+    await recordActivity(staff.userId, staff.fullName, "duplicate_tour", "tour", newId);
+    revalidatePath("/admin/tours");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { data: orig } = await supabase
+    .from("tours")
+    .select("*, tour_translations(*), tour_images(*)")
+    .eq("id", tourId)
+    .maybeSingle();
+
+  if (!orig) return { ok: false as const, error: "Tour not found" };
+
+  const { data: created, error } = await supabase
+    .from("tours")
+    .insert({
+      slug: `${orig.slug}-copy-${Date.now().toString().slice(-4)}`,
+      destination_id: orig.destination_id,
+      category_id: orig.category_id,
+      tour_type: orig.tour_type,
+      travel_type: orig.travel_type,
+      base_price: orig.base_price,
+      old_price: orig.old_price,
+      currency: orig.currency,
+      price_type: orig.price_type,
+      days: orig.days,
+      nights: orig.nights,
+      hotel_name: orig.hotel_name,
+      hotel_category: orig.hotel_category,
+      room_type: orig.room_type,
+      meal_plan: orig.meal_plan,
+      status: "draft",
+      is_featured: false,
+      is_special_offer: false,
+      created_by: staff.userId,
+    })
+    .select("id")
+    .single();
+
+  if (error || !created) return { ok: false as const, error: error?.message ?? "Copy failed" };
+
+  if (Array.isArray(orig.tour_translations) && orig.tour_translations.length > 0) {
+    await supabase.from("tour_translations").insert(
+      orig.tour_translations.map((t: TourTranslation) => ({
+        tour_id: created.id,
+        locale: t.locale,
+        title: `${t.title} (Copy)`,
+        city: t.city,
+        short_description: t.short_description,
+        full_description: t.full_description,
+        included_items: t.included_items,
+        excluded_items: t.excluded_items,
+        itinerary: t.itinerary,
+        additional_conditions: t.additional_conditions,
+        seo_title: t.seo_title,
+        seo_description: t.seo_description,
+      }))
+    );
+  }
+
+  await recordActivity(staff.userId, staff.fullName, "duplicate_tour", "tour", created.id);
+  revalidatePath("/admin/tours");
+  return { ok: true as const };
+}
+
+export async function deleteTourAction(tourId: string) {
+  const staff = await requireStaff(["admin"]);
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    store.tours = store.tours.filter((t) => t.id !== tourId);
+    await recordActivity(staff.userId, staff.fullName, "delete_tour", "tour", tourId);
+    revalidatePath("/admin/tours");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { error } = await supabase.from("tours").delete().eq("id", tourId);
+  if (error) return { ok: false as const, error: error.message };
+
+  await recordActivity(staff.userId, staff.fullName, "delete_tour", "tour", tourId);
+  revalidatePath("/admin/tours");
+  return { ok: true as const };
+}
+
+export async function uploadTourImageAction(formData: FormData) {
+  await requireStaff(["admin", "content_manager"]);
+  const file = formData.get("file") as File | null;
+  if (!file) return { ok: false as const, error: "No file selected." };
+
+  const check = validateImageUpload({ type: file.type, size: file.size, name: file.name });
+  if (!check.valid) return { ok: false as const, error: check.error };
+
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false as const,
+      error: "Supabase Storage requires live Supabase env vars; paste an image URL in local demo mode.",
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const ext = file.name.split(".").pop() || "jpg";
+  const path = `tours/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+  const { error } = await supabase.storage.from("tour-media").upload(path, file, {
+    upsert: true,
+    contentType: file.type,
+  });
+
+  if (error) return { ok: false as const, error: error.message };
+
+  const { data } = supabase.storage.from("tour-media").getPublicUrl(path);
+  return { ok: true as const, url: data.publicUrl, storagePath: path };
+}
+
+// =============================================================================
+// DESTINATIONS & CATEGORIES
+// =============================================================================
+export async function upsertDestinationAction(input: {
+  id?: string;
+  slug: string;
+  country_code: string;
+  image_url: string;
+  is_popular: boolean;
+  is_published: boolean;
+  sort_order: number;
+  name_ru: string;
+  name_uz: string;
+  name_en: string;
+  short_ru: string;
+  short_uz: string;
+  short_en: string;
+  cities_ru: string;
+  seo_title_ru?: string;
+  seo_desc_ru?: string;
+}) {
+  const staff = await requireStaff(["admin", "content_manager"]);
+  const cleanSlug = slugify(input.slug || input.name_en || input.name_ru);
+  const citiesArr = input.cities_ru
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const id = input.id || `dest-${Date.now()}`;
+    const now = new Date().toISOString();
+    const idx = store.destinations.findIndex((d) => d.id === id);
+    const next = {
+      id,
+      slug: cleanSlug,
+      country_code: input.country_code,
+      image_url: input.image_url,
+      gallery_urls: input.image_url ? [input.image_url] : [],
+      is_popular: input.is_popular,
+      is_published: input.is_published,
+      sort_order: input.sort_order,
+      created_at: idx >= 0 ? store.destinations[idx].created_at : now,
+      updated_at: now,
+      destination_translations: [
+        {
+          locale: "ru" as const,
+          name: input.name_ru,
+          short_description: input.short_ru,
+          description: input.short_ru,
+          popular_cities: citiesArr,
+          country_info: {},
+          seo_title: input.seo_title_ru || null,
+          seo_description: input.seo_desc_ru || null,
+        },
+        {
+          locale: "uz" as const,
+          name: input.name_uz || input.name_ru,
+          short_description: input.short_uz || input.short_ru,
+          description: input.short_uz || input.short_ru,
+          popular_cities: citiesArr,
+          country_info: {},
+          seo_title: null,
+          seo_description: null,
+        },
+        {
+          locale: "en" as const,
+          name: input.name_en || input.name_ru,
+          short_description: input.short_en || input.short_ru,
+          description: input.short_en || input.short_ru,
+          popular_cities: citiesArr,
+          country_info: {},
+          seo_title: null,
+          seo_description: null,
+        },
+      ],
+    };
+    if (idx >= 0) store.destinations[idx] = next;
+    else store.destinations.push(next);
+
+    await recordActivity(staff.userId, staff.fullName, "upsert_destination", "destination", id);
+    revalidatePath("/admin/destinations");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  let destId = input.id;
+  const row = {
+    slug: cleanSlug,
+    country_code: input.country_code,
+    image_url: input.image_url || null,
+    is_popular: input.is_popular,
+    is_published: input.is_published,
+    sort_order: input.sort_order,
+  };
+
+  if (destId) {
+    const { error } = await supabase.from("destinations").update(row).eq("id", destId);
+    if (error) return { ok: false as const, error: error.message };
+  } else {
+    const { data, error } = await supabase.from("destinations").insert(row).select("id").single();
+    if (error || !data) return { ok: false as const, error: error?.message ?? "Failed" };
+    destId = data.id;
+  }
+
+  await supabase.from("destination_translations").upsert(
+    [
+      {
+        destination_id: destId,
+        locale: "ru",
+        name: input.name_ru,
+        short_description: input.short_ru,
+        description: input.short_ru,
+        popular_cities: citiesArr,
+        seo_title: input.seo_title_ru || null,
+        seo_description: input.seo_desc_ru || null,
+      },
+      {
+        destination_id: destId,
+        locale: "uz",
+        name: input.name_uz || input.name_ru,
+        short_description: input.short_uz || input.short_ru,
+        description: input.short_uz || input.short_ru,
+        popular_cities: citiesArr,
+      },
+      {
+        destination_id: destId,
+        locale: "en",
+        name: input.name_en || input.name_ru,
+        short_description: input.short_en || input.short_ru,
+        description: input.short_en || input.short_ru,
+        popular_cities: citiesArr,
+      },
+    ],
+    { onConflict: "destination_id,locale" }
+  );
+
+  await recordActivity(staff.userId, staff.fullName, "upsert_destination", "destination", destId ?? null);
+  revalidatePath("/admin/destinations");
+  return { ok: true as const };
+}
+
+export async function upsertCategoryAction(input: {
+  id?: string;
+  slug: string;
+  icon: string;
+  sort_order: number;
+  is_active: boolean;
+  name_ru: string;
+  name_uz: string;
+  name_en: string;
+}) {
+  const staff = await requireStaff(["admin", "content_manager"]);
+  const cleanSlug = slugify(input.slug || input.name_en || input.name_ru);
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const id = input.id || `cat-${Date.now()}`;
+    const idx = store.categories.findIndex((c) => c.id === id);
+    const next = {
+      id,
+      slug: cleanSlug,
+      icon: input.icon || "compass",
+      sort_order: input.sort_order,
+      is_active: input.is_active,
+      category_translations: [
+        { locale: "ru" as const, name: input.name_ru, description: null },
+        { locale: "uz" as const, name: input.name_uz || input.name_ru, description: null },
+        { locale: "en" as const, name: input.name_en || input.name_ru, description: null },
+      ],
+    };
+    if (idx >= 0) store.categories[idx] = next;
+    else store.categories.push(next);
+
+    revalidatePath("/admin/categories");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  let catId = input.id;
+  if (catId) {
+    const { error } = await supabase
+      .from("categories")
+      .update({ slug: cleanSlug, icon: input.icon, sort_order: input.sort_order, is_active: input.is_active })
+      .eq("id", catId);
+    if (error) return { ok: false as const, error: error.message };
+  } else {
+    const { data, error } = await supabase
+      .from("categories")
+      .insert({ slug: cleanSlug, icon: input.icon, sort_order: input.sort_order, is_active: input.is_active })
+      .select("id")
+      .single();
+    if (error || !data) return { ok: false as const, error: error?.message ?? "Failed" };
+    catId = data.id;
+  }
+
+  await supabase.from("category_translations").upsert(
+    [
+      { category_id: catId, locale: "ru", name: input.name_ru },
+      { category_id: catId, locale: "uz", name: input.name_uz || input.name_ru },
+      { category_id: catId, locale: "en", name: input.name_en || input.name_ru },
+    ],
+    { onConflict: "category_id,locale" }
+  );
+
+  await recordActivity(staff.userId, staff.fullName, "upsert_category", "category", catId ?? null);
+  revalidatePath("/admin/categories");
+  return { ok: true as const };
+}
+
+// =============================================================================
+// REQUESTS CRM & CUSTOMERS
+// =============================================================================
+export async function updateRequestStatusAction(requestId: string, status: RequestStatus) {
+  const staff = await requireStaff(["admin", "manager"]);
+  const parsed = requestStatusSchema.safeParse(status);
+  if (!parsed.success) return { ok: false as const, error: "Invalid status" };
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const req = store.requests.find((r) => r.id === requestId);
+    if (!req) return { ok: false as const, error: "Request not found" };
+    req.status = status;
+    req.updated_at = new Date().toISOString();
+    await recordActivity(staff.userId, staff.fullName, "update_request_status", "request", requestId, { status });
+    revalidatePath("/admin/requests");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { error } = await supabase.from("requests").update({ status }).eq("id", requestId);
+  if (error) return { ok: false as const, error: error.message };
+
+  await recordActivity(staff.userId, staff.fullName, "update_request_status", "request", requestId, { status });
+  revalidatePath("/admin/requests");
+  return { ok: true as const };
+}
+
+export async function assignRequestManagerAction(requestId: string, managerId: string | null) {
+  const staff = await requireStaff(["admin", "manager"]);
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    const req = store.requests.find((r) => r.id === requestId);
+    if (!req) return { ok: false as const, error: "Request not found" };
+    req.assigned_to = managerId;
+    req.assigned_to_name = store.staffUsers.find((u) => u.id === managerId)?.full_name ?? null;
+    req.updated_at = new Date().toISOString();
+    revalidatePath("/admin/requests");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { error } = await supabase
+    .from("requests")
+    .update({ assigned_to: managerId || null })
+    .eq("id", requestId);
+  if (error) return { ok: false as const, error: error.message };
+
+  await recordActivity(staff.userId, staff.fullName, "assign_request_manager", "request", requestId, { managerId });
+  revalidatePath("/admin/requests");
+  return { ok: true as const };
+}
+
+export async function addRequestNoteAction(requestId: string, note: string) {
+  const staff = await requireStaff(["admin", "manager"]);
+  const trimmed = note.trim();
+  if (!trimmed) return { ok: false as const, error: "Note cannot be empty" };
+
+  if (!isSupabaseConfigured()) {
+    getDemoStore().requestNotes.unshift({
+      id: `note-${Date.now()}`,
+      request_id: requestId,
+      author_id: staff.userId,
+      author_name: staff.fullName,
+      note: trimmed,
+      created_at: new Date().toISOString(),
+    });
+    revalidatePath("/admin/requests");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { error } = await supabase.from("request_notes").insert({
+    request_id: requestId,
+    author_id: staff.userId,
+    note: trimmed,
+  });
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath("/admin/requests");
+  return { ok: true as const };
+}
+
+export async function updateCustomerNotesAction(customerId: string, notes: string) {
+  await requireStaff(["admin", "manager"]);
+
+  if (!isSupabaseConfigured()) {
+    const cust = getDemoStore().customers.find((c) => c.id === customerId);
+    if (!cust) return { ok: false as const, error: "Customer not found" };
+    cust.manager_notes = notes;
+    cust.updated_at = new Date().toISOString();
+    revalidatePath("/admin/customers");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { error } = await supabase
+    .from("customers")
+    .update({ manager_notes: notes })
+    .eq("id", customerId);
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath("/admin/customers");
+  return { ok: true as const };
+}
+
+// =============================================================================
+// REVIEWS, CONTENT CMS & STAFF RBAC
+// =============================================================================
+export async function updateReviewStatusAction(reviewId: string, status: ReviewStatus) {
+  const staff = await requireStaff(["admin", "content_manager"]);
+
+  if (!isSupabaseConfigured()) {
+    const rev = getDemoStore().reviews.find((r) => r.id === reviewId);
+    if (!rev) return { ok: false as const, error: "Not found" };
+    rev.status = status;
+    revalidatePath("/admin/reviews");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { error } = await supabase.from("reviews").update({ status }).eq("id", reviewId);
+  if (error) return { ok: false as const, error: error.message };
+
+  await recordActivity(staff.userId, staff.fullName, "moderate_review", "review", reviewId, { status });
+  revalidatePath("/admin/reviews");
+  return { ok: true as const };
+}
+
+export async function createReviewAction(input: {
+  author_name: string;
+  author_location: string;
+  rating: number;
+  content_ru: string;
+  content_uz: string;
+  content_en: string;
+  trip_label_ru: string;
+  status: ReviewStatus;
+}) {
+  await requireStaff(["admin", "content_manager"]);
+
+  if (!isSupabaseConfigured()) {
+    getDemoStore().reviews.unshift({
+      id: `rev-${Date.now()}`,
+      tour_id: null,
+      author_name: input.author_name,
+      author_location: input.author_location,
+      rating: input.rating,
+      avatar_url: null,
+      status: input.status,
+      is_featured: true,
+      created_at: new Date().toISOString(),
+      reviews_translations: [
+        { locale: "ru", content: input.content_ru, trip_label: input.trip_label_ru },
+        { locale: "uz", content: input.content_uz || input.content_ru, trip_label: input.trip_label_ru },
+        { locale: "en", content: input.content_en || input.content_ru, trip_label: input.trip_label_ru },
+      ],
+    });
+    revalidatePath("/admin/reviews");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  const { data, error } = await supabase
+    .from("reviews")
+    .insert({
+      author_name: input.author_name,
+      author_location: input.author_location,
+      rating: input.rating,
+      status: input.status,
+      is_featured: true,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false as const, error: error?.message ?? "Failed" };
+
+  await supabase.from("reviews_translations").insert([
+    { review_id: data.id, locale: "ru", content: input.content_ru, trip_label: input.trip_label_ru },
+    { review_id: data.id, locale: "uz", content: input.content_uz || input.content_ru, trip_label: input.trip_label_ru },
+    { review_id: data.id, locale: "en", content: input.content_en || input.content_ru, trip_label: input.trip_label_ru },
+  ]);
+
+  revalidatePath("/admin/reviews");
+  return { ok: true as const };
+}
+
+export async function updateContentCmsAction(input: {
+  banner: {
+    image_url: string;
+    title_ru: string;
+    title_uz: string;
+    title_en: string;
+    subtitle_ru: string;
+    subtitle_uz: string;
+    subtitle_en: string;
+    cta_ru: string;
+    cta_uz: string;
+    cta_en: string;
+  };
+  contacts: {
+    phone: string;
+    phone_secondary: string;
+    email: string;
+    address_ru: string;
+    address_uz: string;
+    address_en: string;
+    telegram: string;
+    whatsapp: string;
+    instagram: string;
+    work_hours_ru: string;
+    work_hours_uz: string;
+    work_hours_en: string;
+  };
+}) {
+  const staff = await requireStaff(["admin", "content_manager"]);
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    store.banner = { ...store.banner, ...input.banner };
+    store.settings.contacts = { ...store.settings.contacts, ...input.contacts };
+    await recordActivity(staff.userId, staff.fullName, "update_cms_content", "site_settings", "hero_main");
+    revalidatePath("/admin/content");
+    revalidatePath("/ru");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  await Promise.all([
+    supabase.from("banners").upsert({ key: "hero_main", ...input.banner }, { onConflict: "key" }),
+    supabase.from("site_settings").upsert({ key: "contacts", value: input.contacts }, { onConflict: "key" }),
+  ]);
+
+  await recordActivity(staff.userId, staff.fullName, "update_cms_content", "site_settings", "hero_main");
+  revalidatePath("/admin/content");
+  revalidatePath("/ru");
+  return { ok: true as const };
+}
+
+export async function updateStaffUserAction(userId: string, role: AppRole, isActive: boolean) {
+  const staff = await requireStaff(["admin"]);
+
+  if (!isSupabaseConfigured()) {
+    const user = getDemoStore().staffUsers.find((u) => u.id === userId);
+    if (!user) return { ok: false as const, error: "User not found" };
+    user.role = role;
+    user.is_active = isActive;
+    await recordActivity(staff.userId, staff.fullName, "update_staff_role", "user", userId, { role, isActive });
+    revalidatePath("/admin/users");
+    return { ok: true as const };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
+
+  await Promise.all([
+    supabase.from("users").update({ is_active: isActive }).eq("id", userId),
+    supabase.from("user_roles").upsert({ user_id: userId, role, assigned_by: staff.userId }, { onConflict: "user_id" }),
+  ]);
+
+  await recordActivity(staff.userId, staff.fullName, "update_staff_role", "user", userId, { role, isActive });
+  revalidatePath("/admin/users");
+  return { ok: true as const };
+}
