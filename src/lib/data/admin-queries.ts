@@ -183,7 +183,7 @@ export async function getAdminRequests(): Promise<{
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { requests: [], notesByRequest: {}, managers: [] };
 
-  const [{ data: reqs }, { data: notes }, { data: users }] = await Promise.all([
+  const [{ data: reqs }, { data: notes }, { data: users }, { data: userRoles }] = await Promise.all([
     supabase
       .from("requests")
       .select("*, tour:tours(slug, tour_translations(locale, title))")
@@ -194,9 +194,15 @@ export async function getAdminRequests(): Promise<{
       .order("created_at", { ascending: false }),
     supabase
       .from("users")
-      .select("id, email, full_name, phone, is_active, created_at, user_roles(role)")
+      .select("id, email, full_name, phone, is_active, created_at")
       .eq("is_active", true),
+    supabase.from("user_roles").select("user_id, role"),
   ]);
+
+  const roleByUserId = new Map<string, StaffUserRecord["role"]>();
+  for (const r of (userRoles as { user_id: string; role: StaffUserRecord["role"] }[] | null) ?? []) {
+    roleByUserId.set(r.user_id, r.role);
+  }
 
   const notesByRequest: Record<string, RequestNoteRecord[]> = {};
   for (const n of (notes as (RequestNoteRecord & { author?: { full_name?: string } })[] | null) ?? []) {
@@ -209,15 +215,14 @@ export async function getAdminRequests(): Promise<{
 
   const managers: StaffUserRecord[] = ((users as unknown[]) ?? []).map((u: unknown) => {
     const row = u as Record<string, unknown>;
-    const roles = row.user_roles as { role?: string }[] | { role?: string } | null;
-    const role = Array.isArray(roles) ? roles[0]?.role : roles?.role;
+    const id = String(row.id);
     return {
-      id: String(row.id),
+      id,
       email: String(row.email),
       full_name: String(row.full_name),
       phone: (row.phone as string | null) ?? null,
       is_active: Boolean(row.is_active),
-      role: (role as StaffUserRecord["role"]) ?? null,
+      role: roleByUserId.get(id) ?? null,
       created_at: String(row.created_at),
     };
   });
@@ -354,11 +359,12 @@ export async function getAdminUsersAndLogs(): Promise<{
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { users: [], logs: [] };
 
-  const [{ data: users }, { data: logs }] = await Promise.all([
+  const [{ data: users }, { data: userRoles }, { data: logs }] = await Promise.all([
     supabase
       .from("users")
-      .select("id, email, full_name, phone, is_active, created_at, user_roles(role)")
+      .select("id, email, full_name, phone, is_active, created_at")
       .order("created_at", { ascending: false }),
+    supabase.from("user_roles").select("user_id, role"),
     supabase
       .from("activity_logs")
       .select("*, actor:users(full_name)")
@@ -366,17 +372,21 @@ export async function getAdminUsersAndLogs(): Promise<{
       .limit(50),
   ]);
 
+  const roleByUserId = new Map<string, StaffUserRecord["role"]>();
+  for (const r of (userRoles as { user_id: string; role: StaffUserRecord["role"] }[] | null) ?? []) {
+    roleByUserId.set(r.user_id, r.role);
+  }
+
   const mappedUsers: StaffUserRecord[] = ((users as unknown[]) ?? []).map((u: unknown) => {
     const row = u as Record<string, unknown>;
-    const roles = row.user_roles as { role?: string }[] | { role?: string } | null;
-    const role = Array.isArray(roles) ? roles[0]?.role : roles?.role;
+    const id = String(row.id);
     return {
-      id: String(row.id),
+      id,
       email: String(row.email),
       full_name: String(row.full_name),
       phone: (row.phone as string | null) ?? null,
       is_active: Boolean(row.is_active),
-      role: (role as StaffUserRecord["role"]) ?? null,
+      role: roleByUserId.get(id) ?? null,
       created_at: String(row.created_at),
     };
   });

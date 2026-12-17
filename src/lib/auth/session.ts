@@ -40,29 +40,26 @@ export async function getCurrentStaff(): Promise<StaffSession | null> {
 
   if (!user) return null;
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("id, email, full_name, is_active, user_roles(role)")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profile }, { data: roleRow }] = await Promise.all([
+    supabase
+      .from("users")
+      .select("id, email, full_name, is_active")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
 
-  if (!profile || !profile.is_active) return null;
-
-  const rolesData = profile.user_roles as unknown;
-  let role: AppRole | undefined;
-  if (Array.isArray(rolesData) && rolesData[0]?.role) {
-    role = rolesData[0].role as AppRole;
-  } else if (rolesData && typeof rolesData === "object" && "role" in rolesData) {
-    role = (rolesData as { role: AppRole }).role;
-  }
-
-  if (!role) return null;
+  if (!profile || !profile.is_active || !roleRow?.role) return null;
 
   return {
     userId: profile.id,
     email: profile.email,
     fullName: profile.full_name,
-    role,
+    role: roleRow.role as AppRole,
     isDemoMode: false,
   };
 }

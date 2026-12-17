@@ -125,18 +125,21 @@ export async function loginAdminAction(formData: {
     }
   );
 
-  const { data: profile } = await authedClient
-    .from("users")
-    .select("is_active, user_roles(role)")
-    .eq("id", data.user.id)
-    .maybeSingle();
+  const [{ data: profile, error: profileErr }, { data: roleRow, error: roleErr }] =
+    await Promise.all([
+      authedClient.from("users").select("id, is_active").eq("id", data.user.id).maybeSingle(),
+      authedClient.from("user_roles").select("role").eq("user_id", data.user.id).maybeSingle(),
+    ]);
 
-  const rolesData = profile?.user_roles as unknown;
-  const hasStaffRole = Array.isArray(rolesData)
-    ? Boolean(rolesData[0]?.role)
-    : Boolean(rolesData && typeof rolesData === "object" && "role" in rolesData);
+  if (profileErr || roleErr) {
+    await supabase.auth.signOut();
+    return {
+      ok: false as const,
+      error: profileErr?.message ?? roleErr?.message ?? "Staff verification failed.",
+    };
+  }
 
-  if (!profile || !profile.is_active || !hasStaffRole) {
+  if (!profile || !profile.is_active || !roleRow?.role) {
     await supabase.auth.signOut();
     return { ok: false as const, error: "Account is not an active staff member." };
   }
