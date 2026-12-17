@@ -6,7 +6,7 @@
 -- =============================================================================
 create schema if not exists private;
 revoke all on schema private from public;
-grant usage on schema private to authenticated;
+grant usage on schema private to anon, authenticated;
 
 create or replace function private.current_staff_role()
 returns public.app_role
@@ -37,7 +37,7 @@ as $$
 $$;
 
 revoke all on function private.is_staff() from public;
-grant execute on function private.is_staff() to authenticated;
+grant execute on function private.is_staff() to anon, authenticated;
 
 create or replace function private.has_any_role(allowed public.app_role[])
 returns boolean

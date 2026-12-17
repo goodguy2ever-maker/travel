@@ -505,7 +505,7 @@ create index if not exists idx_activity_logs_actor on public.activity_logs(actor
 -- =============================================================================
 create schema if not exists private;
 revoke all on schema private from public;
-grant usage on schema private to authenticated;
+grant usage on schema private to anon, authenticated;
 
 create or replace function private.current_staff_role()
 returns public.app_role
@@ -536,7 +536,7 @@ as $$
 $$;
 
 revoke all on function private.is_staff() from public;
-grant execute on function private.is_staff() to authenticated;
+grant execute on function private.is_staff() to anon, authenticated;
 
 create or replace function private.has_any_role(allowed public.app_role[])
 returns boolean
@@ -1092,4 +1092,9 @@ $$;
 
 REVOKE ALL ON FUNCTION public.consume_request_rate_limit(text, integer, integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.consume_request_rate_limit(text, integer, integer) TO anon, authenticated, service_role;
+
+
+-- Fix 42501 "permission denied for function is_staff" when anon selects published rows
+grant usage on schema private to anon, authenticated;
+grant execute on function private.is_staff() to anon, authenticated;
 
