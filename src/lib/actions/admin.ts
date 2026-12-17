@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -102,11 +103,29 @@ export async function loginAdminAction(formData: {
   }
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user) {
+  if (error || !data.user || !data.session) {
     return { ok: false as const, error: error?.message ?? "Invalid credentials" };
   }
 
-  const { data: profile } = await supabase
+  // Query staff profile using the newly issued access token because Next.js
+  // response cookies written in this Server Action are not yet visible in cookieStore.getAll().
+  const authedClient = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${data.session.access_token}`,
+        },
+      },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    }
+  );
+
+  const { data: profile } = await authedClient
     .from("users")
     .select("is_active, user_roles(role)")
     .eq("id", data.user.id)
