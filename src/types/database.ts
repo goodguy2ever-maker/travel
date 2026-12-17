@@ -97,6 +97,17 @@ export interface TourImageRecord {
   alt_en: string | null;
 }
 
+export interface TourDepartureRecord {
+  id: string;
+  tour_id: string;
+  start_date: string;
+  end_date: string;
+  price: number;
+  seats_left: number;
+  status: "guaranteed" | "available" | "limited";
+  guide_name: string | null;
+}
+
 export interface TourRecord {
   id: string;
   slug: string;
@@ -113,6 +124,9 @@ export interface TourRecord {
   start_date: string | null;
   end_date: string | null;
   available_seats: number | null;
+  min_group_size?: number | null;
+  max_group_size?: number | null;
+  single_supplement?: number | null;
   hotel_name: string | null;
   hotel_category: string | null;
   room_type: string | null;
@@ -127,6 +141,7 @@ export interface TourRecord {
   updated_at: string;
   tour_translations: TourTranslation[];
   tour_images: TourImageRecord[];
+  tour_departures?: TourDepartureRecord[];
   destination?: DestinationRecord | null;
   category?: CategoryRecord | null;
 }

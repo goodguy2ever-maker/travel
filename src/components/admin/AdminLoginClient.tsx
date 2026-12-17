@@ -47,7 +47,7 @@ export function AdminLoginClient({
           </span>
           <div>
             <h1 className="font-display text-2xl font-semibold text-[#101D2C]">
-              SilkHorizon CMS
+              Dilrabo Travel CMS
             </h1>
             <p className="text-xs text-[#222831]/65">Staff &amp; Operations Portal</p>
           </div>
@@ -75,7 +75,7 @@ export function AdminLoginClient({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@silkhorizon.uz"
+                  placeholder="admin@dilrabo.com"
                 />
               </div>
               <div>

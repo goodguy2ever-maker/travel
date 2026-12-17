@@ -32,6 +32,7 @@ export function CorporateRequestForm({
     target_destination: "",
     desired_dates_text: "",
     comment: "",
+    website_hp: "",
   });
 
   async function handleSubmit(e: React.FormEvent) {
@@ -50,6 +51,7 @@ export function CorporateRequestForm({
         comment: form.comment,
         locale,
         source_url: pathname,
+        website_hp: form.website_hp,
       });
 
       if (!res.ok) {
@@ -90,6 +92,7 @@ export function CorporateRequestForm({
                 target_destination: "",
                 desired_dates_text: "",
                 comment: "",
+                website_hp: "",
               });
             }}
           >
@@ -106,6 +109,16 @@ export function CorporateRequestForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <input
+        type="text"
+        name="website_hp"
+        value={form.website_hp}
+        onChange={(e) => setForm({ ...form, website_hp: e.target.value })}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass}>{dict.forms.companyName} *</label>

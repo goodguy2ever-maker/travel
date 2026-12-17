@@ -58,7 +58,12 @@ export function TourEditorForm({
   const [travelType, setTravelType] = useState<"group" | "individual" | "family" | "vip">(
     (initialTour?.travel_type as "group" | "individual" | "family" | "vip") ?? "family"
   );
-  const [basePrice, setBasePrice] = useState(String(initialTour?.base_price ?? 1200));
+  const [basePrice, setBasePrice] = useState(
+    initialTour ? String(initialTour.base_price) : "0"
+  );
+  const [priceOnRequest, setPriceOnRequest] = useState(
+    initialTour ? initialTour.base_price <= 0 : false
+  );
   const [oldPrice, setOldPrice] = useState(
     initialTour?.old_price != null ? String(initialTour.old_price) : ""
   );
@@ -72,6 +77,15 @@ export function TourEditorForm({
   const [endDate, setEndDate] = useState(initialTour?.end_date ?? "");
   const [availableSeats, setAvailableSeats] = useState(
     initialTour?.available_seats != null ? String(initialTour.available_seats) : "10"
+  );
+  const [minGroupSize, setMinGroupSize] = useState(
+    initialTour?.min_group_size != null ? String(initialTour.min_group_size) : "2"
+  );
+  const [maxGroupSize, setMaxGroupSize] = useState(
+    initialTour?.max_group_size != null ? String(initialTour.max_group_size) : "12"
+  );
+  const [singleSupplement, setSingleSupplement] = useState(
+    initialTour?.single_supplement != null ? String(initialTour.single_supplement) : ""
   );
   const [hotelName, setHotelName] = useState(initialTour?.hotel_name ?? "");
   const [hotelCategory, setHotelCategory] = useState(initialTour?.hotel_category ?? "5*");
@@ -174,7 +188,6 @@ export function TourEditorForm({
         category_id: categoryId || null,
         tour_type: tourType,
         travel_type: travelType,
-        base_price: Number(basePrice) || 0,
         old_price: oldPrice ? Number(oldPrice) : null,
         currency,
         price_type: priceType,
@@ -183,6 +196,10 @@ export function TourEditorForm({
         start_date: startDate || null,
         end_date: endDate || null,
         available_seats: availableSeats ? Number(availableSeats) : null,
+        min_group_size: minGroupSize ? Number(minGroupSize) : 2,
+        max_group_size: maxGroupSize ? Number(maxGroupSize) : 12,
+        single_supplement: singleSupplement ? Number(singleSupplement) : null,
+        base_price: priceOnRequest ? 0 : Number(basePrice) || 0,
         hotel_name: hotelName || null,
         hotel_category: hotelCategory || null,
         room_type: roomType || null,
@@ -238,7 +255,7 @@ export function TourEditorForm({
               required
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              placeholder="antalya-riviera-5-star"
+              placeholder="samarkand-bukhara-2-days"
             />
           </div>
           <div>
@@ -265,10 +282,29 @@ export function TourEditorForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 items-end">
           <div>
-            <label className="mb-1 block text-xs font-medium">Базовая цена *</label>
-            <Input type="number" required value={basePrice} onChange={(e) => setBasePrice(e.target.value)} />
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block text-xs font-medium">Базовая цена *</label>
+              <label className="inline-flex items-center gap-1 text-[11px] font-medium text-[#D94436] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={priceOnRequest}
+                  onChange={(e) => {
+                    setPriceOnRequest(e.target.checked);
+                    if (e.target.checked) setBasePrice("0");
+                  }}
+                />
+                По запросу
+              </label>
+            </div>
+            <Input
+              type="number"
+              required={!priceOnRequest}
+              disabled={priceOnRequest}
+              value={priceOnRequest ? "0" : basePrice}
+              onChange={(e) => setBasePrice(e.target.value)}
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Старая цена (акция)</label>
@@ -291,6 +327,37 @@ export function TourEditorForm({
               <option value="per_person">За человека</option>
               <option value="per_package">За пакет</option>
             </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium">Мин. группа (чел.)</label>
+            <Input
+              type="number"
+              min={1}
+              value={minGroupSize}
+              onChange={(e) => setMinGroupSize(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium">Макс. группа (чел.)</label>
+            <Input
+              type="number"
+              min={1}
+              value={maxGroupSize}
+              onChange={(e) => setMaxGroupSize(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium">Доплата за 1-местн. (SGL)</label>
+            <Input
+              type="number"
+              min={0}
+              placeholder="Опционально"
+              value={singleSupplement}
+              onChange={(e) => setSingleSupplement(e.target.value)}
+            />
           </div>
         </div>
 
@@ -581,6 +648,18 @@ export function TourEditorForm({
               </div>
             </div>
           ))}
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium">
+            Дополнительные условия ({activeLocale.toUpperCase()})
+          </label>
+          <Textarea
+            rows={2}
+            placeholder="Паспортные требования, виза, отмена или особые условия"
+            value={curTr.additional_conditions ?? ""}
+            onChange={(e) => updateTr({ additional_conditions: e.target.value })}
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

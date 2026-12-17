@@ -1,14 +1,15 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { revalidatePath, updateTag } from "next/cache";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getDemoStore } from "@/lib/data/demo-store";
 import { DEMO_ADMIN_COOKIE, requireStaff } from "@/lib/auth/session";
-import { requestStatusSchema, tourUpsertSchema } from "@/lib/validation/schemas";
-import { validateImageUpload } from "@/lib/security/rate-limit";
+import { requestStatusSchema, staffCreateSchema, tourUpsertSchema } from "@/lib/validation/schemas";
+import { checkRateLimit, validateImageUpload } from "@/lib/security/rate-limit";
 import { slugify } from "@/lib/utils";
 import type {
   AppRole,
@@ -86,6 +87,20 @@ export async function loginAdminAction(formData: {
     return { ok: false as const, error: "Email and password are required." };
   }
 
+  const hdrs = await headers();
+  const ip =
+    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    hdrs.get("x-real-ip") ??
+    "local";
+  const loginKey = `admin_login:${ip}:${email.toLowerCase()}`;
+  const rate = checkRateLimit(loginKey, 5, 300_000);
+  if (!rate.allowed) {
+    return {
+      ok: false as const,
+      error: `Too many login attempts. Try again in ${rate.retryAfterSeconds}s.`,
+    };
+  }
+
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
     return { ok: false as const, error: error?.message ?? "Invalid credentials" };
@@ -97,7 +112,12 @@ export async function loginAdminAction(formData: {
     .eq("id", data.user.id)
     .maybeSingle();
 
-  if (!profile || !profile.is_active) {
+  const rolesData = profile?.user_roles as unknown;
+  const hasStaffRole = Array.isArray(rolesData)
+    ? Boolean(rolesData[0]?.role)
+    : Boolean(rolesData && typeof rolesData === "object" && "role" in rolesData);
+
+  if (!profile || !profile.is_active || !hasStaffRole) {
     await supabase.auth.signOut();
     return { ok: false as const, error: "Account is not an active staff member." };
   }
@@ -137,6 +157,9 @@ export interface TourFormPayload {
   start_date: string | null;
   end_date: string | null;
   available_seats: number | null;
+  min_group_size?: number | null;
+  max_group_size?: number | null;
+  single_supplement?: number | null;
   hotel_name: string | null;
   hotel_category: string | null;
   room_type: string | null;
@@ -180,6 +203,9 @@ export async function upsertTourAction(payload: TourFormPayload) {
       start_date: payload.start_date || null,
       end_date: payload.end_date || null,
       available_seats: payload.available_seats ?? null,
+      min_group_size: payload.min_group_size ?? 2,
+      max_group_size: payload.max_group_size ?? 12,
+      single_supplement: payload.single_supplement ?? null,
       hotel_name: payload.hotel_name || null,
       hotel_category: payload.hotel_category || null,
       room_type: payload.room_type || null,
@@ -239,6 +265,9 @@ export async function upsertTourAction(payload: TourFormPayload) {
     start_date: payload.start_date || null,
     end_date: payload.end_date || null,
     available_seats: payload.available_seats ?? null,
+    min_group_size: payload.min_group_size ?? 2,
+    max_group_size: payload.max_group_size ?? 12,
+    single_supplement: payload.single_supplement ?? null,
     hotel_name: payload.hotel_name || null,
     hotel_category: payload.hotel_category || null,
     room_type: payload.room_type || null,
@@ -305,6 +334,8 @@ export async function upsertTourAction(payload: TourFormPayload) {
     { slug: cleanSlug, status: payload.status }
   );
 
+  updateTag("tours");
+  updateTag("destinations");
   revalidatePath("/admin/tours");
   revalidatePath("/ru/tours");
   revalidatePath("/uz/tours");
@@ -333,6 +364,8 @@ export async function updateTourStatusAction(tourId: string, status: TourStatus)
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "change_tour_status", "tour", tourId, { status });
+  updateTag("tours");
+  updateTag("destinations");
   revalidatePath("/admin/tours");
   return { ok: true as const };
 }
@@ -443,6 +476,8 @@ export async function deleteTourAction(tourId: string) {
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "delete_tour", "tour", tourId);
+  updateTag("tours");
+  updateTag("destinations");
   revalidatePath("/admin/tours");
   return { ok: true as const };
 }
@@ -619,6 +654,7 @@ export async function upsertDestinationAction(input: {
   );
 
   await recordActivity(staff.userId, staff.fullName, "upsert_destination", "destination", destId ?? null);
+  updateTag("destinations");
   revalidatePath("/admin/destinations");
   return { ok: true as const };
 }
@@ -689,6 +725,7 @@ export async function upsertCategoryAction(input: {
   );
 
   await recordActivity(staff.userId, staff.fullName, "upsert_category", "category", catId ?? null);
+  updateTag("categories");
   revalidatePath("/admin/categories");
   return { ok: true as const };
 }
@@ -829,6 +866,7 @@ export async function updateReviewStatusAction(reviewId: string, status: ReviewS
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "moderate_review", "review", reviewId, { status });
+  updateTag("reviews");
   revalidatePath("/admin/reviews");
   return { ok: true as const };
 }
@@ -888,6 +926,7 @@ export async function createReviewAction(input: {
     { review_id: data.id, locale: "en", content: input.content_en || input.content_ru, trip_label: input.trip_label_ru },
   ]);
 
+  updateTag("reviews");
   revalidatePath("/admin/reviews");
   return { ok: true as const };
 }
@@ -941,8 +980,99 @@ export async function updateContentCmsAction(input: {
   ]);
 
   await recordActivity(staff.userId, staff.fullName, "update_cms_content", "site_settings", "hero_main");
+  updateTag("cms");
   revalidatePath("/admin/content");
   revalidatePath("/ru");
+  return { ok: true as const };
+}
+
+export async function createStaffUserAction(input: {
+  full_name: string;
+  email: string;
+  password: string;
+  role: AppRole;
+}) {
+  const staff = await requireStaff(["admin"]);
+  const parsed = staffCreateSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      error: parsed.error.issues[0]?.message ?? "Проверьте поля нового сотрудника",
+    };
+  }
+
+  const data = parsed.data;
+
+  if (!isSupabaseConfigured()) {
+    const store = getDemoStore();
+    if (store.staffUsers.some((u) => u.email.toLowerCase() === data.email.toLowerCase())) {
+      return { ok: false as const, error: "Сотрудник с таким email уже существует." };
+    }
+    const id = `staff-${Date.now()}`;
+    store.staffUsers.unshift({
+      id,
+      email: data.email,
+      full_name: data.full_name,
+      phone: null,
+      role: data.role,
+      is_active: true,
+      created_at: new Date().toISOString(),
+    });
+    await recordActivity(staff.userId, staff.fullName, "create_staff_user", "user", id, {
+      email: data.email,
+      role: data.role,
+    });
+    revalidatePath("/admin/users");
+    return { ok: true as const };
+  }
+
+  const adminClient = createAdminSupabaseClient();
+  if (!adminClient) {
+    return {
+      ok: false as const,
+      error:
+        "Для создания сотрудников в live Supabase требуется SUPABASE_SERVICE_ROLE_KEY в .env.local (Supabase Dashboard → Project Settings → API).",
+    };
+  }
+
+  const { data: createdAuth, error: authErr } = await adminClient.auth.admin.createUser({
+    email: data.email,
+    password: data.password,
+    email_confirm: true,
+    user_metadata: { full_name: data.full_name },
+  });
+
+  if (authErr || !createdAuth.user) {
+    return { ok: false as const, error: authErr?.message ?? "Failed to create Auth user" };
+  }
+
+  const userId = createdAuth.user.id;
+  const [{ error: profileErr }, { error: roleErr }] = await Promise.all([
+    adminClient.from("users").upsert({
+      id: userId,
+      email: data.email,
+      full_name: data.full_name,
+      is_active: true,
+    }),
+    adminClient.from("user_roles").upsert(
+      {
+        user_id: userId,
+        role: data.role,
+        assigned_by: staff.userId,
+      },
+      { onConflict: "user_id" }
+    ),
+  ]);
+
+  if (profileErr || roleErr) {
+    return { ok: false as const, error: profileErr?.message ?? roleErr?.message ?? "RBAC setup failed" };
+  }
+
+  await recordActivity(staff.userId, staff.fullName, "create_staff_user", "user", userId, {
+    email: data.email,
+    role: data.role,
+  });
+  revalidatePath("/admin/users");
   return { ok: true as const };
 }
 

@@ -4,8 +4,8 @@ import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
   title: {
-    default: "Admin Dashboard | SilkHorizon",
-    template: "%s | Admin CMS",
+    default: "Admin Dashboard | Dilrabo Travel",
+    template: "%s | Dilrabo CMS",
   },
   robots: { index: false, follow: false },
 };

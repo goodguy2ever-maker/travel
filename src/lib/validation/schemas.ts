@@ -15,6 +15,7 @@ export const b2cRequestSchema = z.object({
   target_destination: z.string().trim().max(160).optional().or(z.literal("")),
   locale: localeSchema.default("ru"),
   source_url: z.string().trim().max(400).optional().or(z.literal("")),
+  website_hp: z.string().max(200).optional().or(z.literal("")),
 });
 
 export const b2bRequestSchema = z.object({
@@ -29,6 +30,14 @@ export const b2bRequestSchema = z.object({
   comment: z.string().trim().max(2500).optional().or(z.literal("")),
   locale: localeSchema.default("ru"),
   source_url: z.string().trim().max(400).optional().or(z.literal("")),
+  website_hp: z.string().max(200).optional().or(z.literal("")),
+});
+
+export const staffCreateSchema = z.object({
+  full_name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(160),
+  password: z.string().min(8).max(100),
+  role: z.enum(["admin", "manager", "content_manager"]),
 });
 
 export const requestStatusSchema = z.enum([
@@ -57,6 +66,9 @@ export const tourUpsertSchema = z.object({
   start_date: z.string().nullable().optional(),
   end_date: z.string().nullable().optional(),
   available_seats: z.coerce.number().int().min(0).max(1000).nullable().optional(),
+  min_group_size: z.coerce.number().int().min(1).max(100).nullable().optional(),
+  max_group_size: z.coerce.number().int().min(1).max(500).nullable().optional(),
+  single_supplement: z.coerce.number().min(0).max(50000).nullable().optional(),
   hotel_name: z.string().trim().max(200).nullable().optional(),
   hotel_category: z.string().trim().max(80).nullable().optional(),
   room_type: z.string().trim().max(120).nullable().optional(),

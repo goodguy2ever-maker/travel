@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Shield } from "lucide-react";
+import { Shield, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { updateStaffUserAction } from "@/lib/actions/admin";
-import { Badge, Select } from "@/components/ui/primitives";
+import { createStaffUserAction, updateStaffUserAction } from "@/lib/actions/admin";
+import { Badge, Button, Input, Select } from "@/components/ui/primitives";
 import type { ActivityLogRecord, AppRole, StaffUserRecord } from "@/types/database";
 
 export function UsersManagerClient({
@@ -15,12 +16,36 @@ export function UsersManagerClient({
   logs: ActivityLogRecord[];
 }) {
   const router = useRouter();
+  const [creating, setCreating] = useState(false);
+  const [newStaff, setNewStaff] = useState({
+    full_name: "",
+    email: "",
+    password: "",
+    role: "manager" as AppRole,
+  });
 
   async function handleRoleChange(userId: string, role: AppRole, isActive: boolean) {
     const res = await updateStaffUserAction(userId, role, isActive);
     if (!res.ok) return toast.error(res.error);
     toast.success("Права сотрудника обновлены");
     router.refresh();
+  }
+
+  async function handleCreateStaff(e: React.FormEvent) {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      const res = await createStaffUserAction(newStaff);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Сотрудник создан и добавлен в RBAC");
+      setNewStaff({ full_name: "", email: "", password: "", role: "manager" });
+      router.refresh();
+    } finally {
+      setCreating(false);
+    }
   }
 
   return (
@@ -33,6 +58,73 @@ export function UsersManagerClient({
           Управление доступом: Admin, Manager, Content Manager и журнал действий.
         </p>
       </div>
+
+      {/* Add / Invite Staff Form */}
+      <form
+        onSubmit={handleCreateStaff}
+        className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 space-y-4 shadow-sm"
+      >
+        <div className="flex items-center gap-2">
+          <UserPlus className="h-5 w-5 text-[#D94436]" />
+          <h2 className="font-display text-lg font-semibold text-[#101D2C]">
+            Добавить сотрудника (Admin / Manager / Content Manager)
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#222831]/75">
+              Имя и фамилия *
+            </label>
+            <Input
+              required
+              placeholder="Дилрабо Каримова"
+              value={newStaff.full_name}
+              onChange={(e) => setNewStaff({ ...newStaff, full_name: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#222831]/75">
+              Email для входа *
+            </label>
+            <Input
+              type="email"
+              required
+              placeholder="manager@dilrabo.com"
+              value={newStaff.email}
+              onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#222831]/75">
+              Временный пароль *
+            </label>
+            <Input
+              type="password"
+              required
+              minLength={8}
+              placeholder="Минимум 8 символов"
+              value={newStaff.password}
+              onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#222831]/75">
+              Роль
+            </label>
+            <Select
+              value={newStaff.role}
+              onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value as AppRole })}
+            >
+              <option value="manager">Manager (Заявки и клиенты)</option>
+              <option value="content_manager">Content Manager (Туры и контент)</option>
+              <option value="admin">Admin (Полный доступ)</option>
+            </Select>
+          </div>
+          <Button type="submit" variant="primary" disabled={creating} className="w-full">
+            {creating ? "Создание..." : "Создать аккаунт"}
+          </Button>
+        </div>
+      </form>
 
       <div className="overflow-x-auto rounded-2xl border border-[#101D2C]/10 bg-white shadow-sm">
         <table className="w-full text-left text-sm">

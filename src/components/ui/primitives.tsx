@@ -3,16 +3,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A66B] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D94436] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
   {
     variants: {
       variant: {
-        primary: "bg-[#101D2C] text-[#F8F7F3] hover:bg-[#1a2d44] shadow-sm",
-        gold: "bg-[#C6A66B] text-[#101D2C] font-semibold hover:bg-[#b59356] shadow-sm",
+        primary: "bg-[#D94436] text-white hover:bg-[#bf372a] shadow-sm",
+        gold: "bg-[#2D7A4F] text-white hover:bg-[#23613e] shadow-sm",
+        coral: "bg-[#D94436] text-white hover:bg-[#bf372a] shadow-sm",
         outline:
-          "border border-[#101D2C]/20 bg-transparent text-[#101D2C] hover:bg-[#101D2C]/5",
-        ghost: "text-[#101D2C] hover:bg-[#101D2C]/5",
-        danger: "bg-red-600 text-white hover:bg-red-700",
+          "border border-[#D94436] bg-white text-[#D94436] hover:bg-[#D94436]/5",
+        ghost: "text-[#222222] hover:bg-[#F5F1EB]",
+        danger: "bg-red-700 text-white hover:bg-red-800",
       },
       size: {
         sm: "h-9 px-3.5 text-xs",
@@ -52,17 +53,17 @@ export function Badge({
   className?: string;
 }) {
   const styles: Record<string, string> = {
-    default: "bg-[#E9EAEC] text-[#222831]",
-    gold: "bg-[#C6A66B]/18 text-[#8A6B32] border border-[#C6A66B]/40",
-    navy: "bg-[#101D2C] text-[#F8F7F3]",
-    success: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+    default: "bg-[#EFEAE2] text-[#222222]",
+    gold: "bg-[#D94436]/10 text-[#D94436] border border-[#D94436]/30",
+    navy: "bg-[#222222] text-white",
+    success: "bg-[#2D7A4F]/10 text-[#2D7A4F] border border-[#2D7A4F]/30",
     warning: "bg-amber-50 text-amber-800 border border-amber-200",
     danger: "bg-red-50 text-red-700 border border-red-200",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
         styles[variant],
         className
       )}
@@ -79,7 +80,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "flex h-11 w-full rounded-lg border border-[#101D2C]/15 bg-white px-3.5 py-2 text-sm text-[#222831] placeholder:text-[#222831]/45 transition-colors focus:border-[#C6A66B] focus:outline-none focus:ring-2 focus:ring-[#C6A66B]/25 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#222222]/45 transition-colors focus:border-[#2D7A4F] focus:outline-none focus:ring-2 focus:ring-[#2D7A4F]/20 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -94,7 +95,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "flex min-h-[100px] w-full rounded-lg border border-[#101D2C]/15 bg-white px-3.5 py-2.5 text-sm text-[#222831] placeholder:text-[#222831]/45 transition-colors focus:border-[#C6A66B] focus:outline-none focus:ring-2 focus:ring-[#C6A66B]/25 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-[96px] w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#222222]/45 transition-colors focus:border-[#2D7A4F] focus:outline-none focus:ring-2 focus:ring-[#2D7A4F]/20 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -110,7 +111,7 @@ export function Select({
   return (
     <select
       className={cn(
-        "flex h-11 w-full rounded-lg border border-[#101D2C]/15 bg-white px-3.5 py-2 text-sm text-[#222831] transition-colors focus:border-[#C6A66B] focus:outline-none focus:ring-2 focus:ring-[#C6A66B]/25 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] transition-colors focus:border-[#2D7A4F] focus:outline-none focus:ring-2 focus:ring-[#2D7A4F]/20 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -123,7 +124,7 @@ export function Select({
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div
-      className={cn("animate-pulse rounded-xl bg-[#E9EAEC]/80", className)}
+      className={cn("animate-pulse rounded bg-[#EFEAE2]", className)}
       aria-hidden="true"
     />
   );

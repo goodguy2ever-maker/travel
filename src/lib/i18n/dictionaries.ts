@@ -323,8 +323,8 @@ const ru: Dictionary = {
     customModalSub: "Опишите пожелания — подготовим 3–5 персональных вариантов под ваши даты и бюджет.",
   },
   pages: {
-    aboutTitle: "О компании SilkHorizon Travel",
-    aboutSub: "Сочетаем культуру восточного гостеприимства и стандарты премиального мирового туризма.",
+    aboutTitle: "О компании Dilrabo Travel",
+    aboutSub: "Сочетаем восточное гостеприимство, экспертизу в Ферганской долине и формат малых групп.",
     historyTitle: "Наша история",
     missionTitle: "Миссия",
     valuesTitle: "Ценности агентства",
@@ -520,8 +520,8 @@ const uz: Dictionary = {
     customModalSub: "Istaklaringizni yozing — sanalaringiz va byudjetingizga mos 3–5 ta variant tayyorlaymiz.",
   },
   pages: {
-    aboutTitle: "SilkHorizon Travel haqida",
-    aboutSub: "Sharqona mehmondo'stlik va jahon premium turizm standartlarini birlashtiramiz.",
+    aboutTitle: "Dilrabo Travel haqida",
+    aboutSub: "Sharqona mehmondo'stlik, Farg'ona vodiysi tajribasi va kichik guruhlar formatini birlashtiramiz.",
     historyTitle: "Bizning tariximiz",
     missionTitle: "Missiyamiz",
     valuesTitle: "Agentlik qadriyatlari",
@@ -717,8 +717,8 @@ const en: Dictionary = {
     customModalSub: "Share your preferences and we will prepare 3–5 tailored proposals.",
   },
   pages: {
-    aboutTitle: "About SilkHorizon Travel",
-    aboutSub: "Blending Silk Road hospitality with international luxury travel standards.",
+    aboutTitle: "About Dilrabo Travel",
+    aboutSub: "Blending Silk Road hospitality, Fergana Valley expertise, and small-group curation.",
     historyTitle: "Our Story",
     missionTitle: "Mission",
     valuesTitle: "Core Values",

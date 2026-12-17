@@ -30,10 +30,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Admin routes: enforce noindex & auth guard
+  // Admin routes: enforce noindex, security headers & staff auth guard
   if (pathname.startsWith("/admin")) {
-    let response = NextResponse.next({ request });
-    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    const applyAdminHeaders = (res: NextResponse) => {
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      res.headers.set("X-Frame-Options", "DENY");
+      res.headers.set("X-Content-Type-Options", "nosniff");
+      res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+      return res;
+    };
+
+    let response = applyAdminHeaders(NextResponse.next({ request }));
 
     if (pathname === "/admin/login") {
       return response;
@@ -59,8 +66,7 @@ export async function proxy(request: NextRequest) {
           },
           setAll(cookiesToSet) {
             cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-            response = NextResponse.next({ request });
-            response.headers.set("X-Robots-Tag", "noindex, nofollow");
+            response = applyAdminHeaders(NextResponse.next({ request }));
             cookiesToSet.forEach(({ name, value, options }) =>
               response.cookies.set(name, value, options)
             );
@@ -74,6 +80,23 @@ export async function proxy(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/admin/login";
+      return NextResponse.redirect(loginUrl);
+    }
+
+    const { data: staffProfile } = await supabase
+      .from("users")
+      .select("is_active, user_roles(role)")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const rolesData = staffProfile?.user_roles as unknown;
+    const hasStaffRole = Array.isArray(rolesData)
+      ? Boolean(rolesData[0]?.role)
+      : Boolean(rolesData && typeof rolesData === "object" && "role" in rolesData);
+
+    if (!staffProfile || !staffProfile.is_active || !hasStaffRole) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/admin/login";
       return NextResponse.redirect(loginUrl);

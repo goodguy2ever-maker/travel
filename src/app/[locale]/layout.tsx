@@ -69,7 +69,7 @@ export default async function LocaleLayout({
   ]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7F3] text-[#222831]">
+    <div className="min-h-screen flex flex-col bg-white text-[#222222]">
       <SiteHeader locale={typedLocale} dict={dict} settings={settings} />
       <main className="flex-1">{children}</main>
       <SiteFooter locale={typedLocale} dict={dict} settings={settings} />

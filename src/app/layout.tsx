@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Manrope, Playfair_Display } from "next/font/google";
 import { Toaster } from "sonner";
+import { getSiteUrl } from "@/lib/utils";
 import "./globals.css";
 
 const inter = Inter({
@@ -19,12 +20,18 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: {
-    default: "SilkHorizon Travel — Curated Travel & Corporate Concierge",
-    template: "%s | SilkHorizon Travel",
+    default: "Dilrabo Travel — Small-Group Tours & Uzbekistan Travel Operator",
+    template: "%s | Dilrabo Travel",
   },
   description:
-    "Premium travel agency platform offering curated international & Silk Road tours, bespoke itineraries, and corporate B2B travel management.",
+    "Dilrabo Travel (booking.dilrabo.com): small-group tours across Uzbekistan, Fergana Valley, and worldwide destinations with guaranteed departures.",
+  openGraph: {
+    type: "website",
+    siteName: "Dilrabo Travel",
+    url: getSiteUrl(),
+  },
 };
 
 export default function RootLayout({
@@ -37,7 +44,7 @@ export default function RootLayout({
       lang="ru"
       className={`${inter.variable} ${manrope.variable} ${playfair.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F8F7F3] text-[#222831] selection:bg-[#C6A66B]/30">
+      <body className="min-h-full flex flex-col bg-white text-[#222222] selection:bg-[#D94436]/20">
         {children}
         <Toaster position="top-right" richColors closeButton />
       </body>

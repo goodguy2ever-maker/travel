@@ -25,6 +25,39 @@ async function getClientFingerprint(phone: string): Promise<string> {
   return `${ip}:${normalizePhone(phone)}`;
 }
 
+async function enforceRateLimit(key: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  // Fast local check first
+  const mem = checkRateLimit(key, 6, 60_000);
+  if (!mem.allowed) return mem;
+
+  if (!isSupabaseConfigured()) {
+    return mem;
+  }
+
+  try {
+    const supabase = createAdminSupabaseClient() ?? (await createServerSupabaseClient());
+    if (!supabase) return mem;
+
+    const { data, error } = await supabase.rpc("consume_request_rate_limit", {
+      p_key: key,
+      p_limit: 6,
+      p_window_seconds: 60,
+    });
+
+    if (error || !Array.isArray(data) || data.length === 0) {
+      return mem;
+    }
+
+    const row = data[0] as { allowed: boolean; retry_after_seconds: number };
+    return {
+      allowed: Boolean(row.allowed),
+      retryAfterSeconds: Number(row.retry_after_seconds) || 60,
+    };
+  } catch {
+    return mem;
+  }
+}
+
 export async function submitB2CRequestAction(rawInput: unknown): Promise<SubmitRequestResult> {
   const parsed = b2cRequestSchema.safeParse(rawInput);
   if (!parsed.success) {
@@ -32,8 +65,12 @@ export async function submitB2CRequestAction(rawInput: unknown): Promise<SubmitR
   }
 
   const data = parsed.data;
+  if (data.website_hp && data.website_hp.trim().length > 0) {
+    return { ok: false, error: "Request rejected by anti-spam check." };
+  }
+
   const fingerprint = await getClientFingerprint(data.phone);
-  const rate = checkRateLimit(fingerprint, 6, 60_000);
+  const rate = await enforceRateLimit(fingerprint);
   if (!rate.allowed) {
     return {
       ok: false,
@@ -162,8 +199,12 @@ export async function submitB2BRequestAction(rawInput: unknown): Promise<SubmitR
   }
 
   const data = parsed.data;
+  if (data.website_hp && data.website_hp.trim().length > 0) {
+    return { ok: false, error: "Request rejected by anti-spam check." };
+  }
+
   const fingerprint = await getClientFingerprint(data.phone);
-  const rate = checkRateLimit(fingerprint, 6, 60_000);
+  const rate = await enforceRateLimit(fingerprint);
   if (!rate.allowed) {
     return {
       ok: false,

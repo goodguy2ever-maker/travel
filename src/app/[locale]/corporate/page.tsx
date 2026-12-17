@@ -73,14 +73,14 @@ export default async function CorporatePage({
   ];
 
   return (
-    <div className="py-12 sm:py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
-        <div className="max-w-3xl space-y-4">
+    <div className="bg-white py-12 sm:py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+        <div className="max-w-3xl space-y-4 border-b border-[#E7E1D8] pb-8">
           <Badge variant="gold">{dict.home.corporateBadge}</Badge>
-          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#101D2C]">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#222222]">
             {dict.pages.corporateTitle}
           </h1>
-          <p className="text-base sm:text-lg text-[#222831]/75">{dict.pages.corporateSub}</p>
+          <p className="text-base sm:text-lg text-[#5C5852]">{dict.pages.corporateSub}</p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -89,37 +89,37 @@ export default async function CorporatePage({
             return (
               <div
                 key={item.title}
-                className="rounded-2xl border border-[#101D2C]/10 bg-white p-7 space-y-3 shadow-sm"
+                className="rounded border border-[#E7E1D8] bg-white p-7 space-y-3"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#101D2C] text-[#C6A66B]">
+                <div className="flex h-11 w-11 items-center justify-center rounded bg-[#F5F1EB] text-[#D94436]">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h2 className="font-display text-xl font-semibold text-[#101D2C]">
+                <h2 className="font-display text-xl font-bold text-[#222222]">
                   {item.title}
                 </h2>
-                <p className="text-sm leading-relaxed text-[#222831]/75">{item.desc}</p>
+                <p className="text-sm leading-relaxed text-[#5C5852]">{item.desc}</p>
               </div>
             );
           })}
         </div>
 
-        <div className="grid grid-cols-1 gap-10 rounded-3xl bg-[#101D2C] p-6 sm:p-10 text-[#F8F7F3] lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-10 rounded bg-[#1B2A3A] p-6 sm:p-10 text-white lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-4">
-            <Building2 className="h-8 w-8 text-[#C6A66B]" />
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold">
+            <Building2 className="h-8 w-8 text-[#D94436]" />
+            <h2 className="font-display text-2xl sm:text-3xl font-bold">
               {dict.home.corporateTitle}
             </h2>
-            <p className="text-sm text-[#F8F7F3]/75 leading-relaxed">{dict.home.corporateSub}</p>
+            <p className="text-sm text-white/80 leading-relaxed">{dict.home.corporateSub}</p>
             <ul className="space-y-2.5 pt-2">
               {dict.home.corporatePoints.map((pt) => (
-                <li key={pt} className="flex items-start gap-2.5 text-sm text-[#F8F7F3]/90">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A66B]" />
+                <li key={pt} className="flex items-start gap-2.5 text-sm text-white/90">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F]" />
                   <span>{pt}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="lg:col-span-7 rounded-2xl border border-white/15 bg-white/5 p-6">
+          <div className="lg:col-span-7 rounded border border-white/15 bg-white/5 p-6">
             <CorporateRequestForm locale={locale} dict={dict} darkSurface />
           </div>
         </div>

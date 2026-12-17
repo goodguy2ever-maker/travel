@@ -95,7 +95,7 @@ export function AdminShell({
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
         <Link href="/admin" className="flex items-center gap-2.5">
           <Compass className="h-5 w-5 text-[#C6A66B]" />
-          <span className="font-display text-lg font-semibold">SilkHorizon CMS</span>
+          <span className="font-display text-lg font-semibold">Dilrabo CMS</span>
         </Link>
         <button
           type="button"
@@ -192,7 +192,7 @@ export function AdminShell({
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#101D2C]"
           >
             <Menu className="h-5 w-5" />
-            SilkHorizon CMS
+            Dilrabo CMS
           </button>
           <Badge variant="navy">{staff.role}</Badge>
         </header>

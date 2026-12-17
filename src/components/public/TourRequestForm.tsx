@@ -12,11 +12,20 @@ import { Button, Input, Select, Textarea } from "@/components/ui/primitives";
 interface TourRequestFormProps {
   tourId?: string | null;
   tourTitle?: string;
+  selectedDate?: string;
+  onSelectedDateChange?: (date: string) => void;
   locale: Locale;
   dict: Dictionary;
 }
 
-export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: TourRequestFormProps) {
+export function TourRequestForm({
+  tourId = null,
+  tourTitle,
+  selectedDate,
+  onSelectedDateChange,
+  locale,
+  dict,
+}: TourRequestFormProps) {
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
@@ -25,10 +34,14 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
     phone: "",
     email: "",
     tourists_count: "2",
-    preferred_date: "",
+    preferred_date: selectedDate ?? "",
     preferred_contact: "phone",
     comment: "",
+    website_hp: "",
   });
+
+  const effectiveDate =
+    onSelectedDateChange !== undefined ? (selectedDate ?? "") : form.preferred_date;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,11 +54,12 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
         phone: form.phone,
         email: form.email,
         tourists_count: Number(form.tourists_count) || 2,
-        preferred_date: form.preferred_date,
+        preferred_date: effectiveDate,
         preferred_contact: form.preferred_contact,
         comment: form.comment,
         locale,
         source_url: pathname,
+        website_hp: form.website_hp,
       });
 
       if (!res.ok) {
@@ -62,13 +76,13 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
 
   if (referenceCode) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 text-center space-y-3">
-        <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-        <h4 className="font-display text-xl font-semibold text-[#101D2C]">
+      <div className="rounded border border-[#2D7A4F]/30 bg-[#2D7A4F]/5 p-6 text-center space-y-3">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-[#2D7A4F]" />
+        <h4 className="font-display text-xl font-bold text-[#222222]">
           {dict.forms.successTitle}
         </h4>
-        <p className="text-sm text-[#222831]/75">{dict.forms.successBody}</p>
-        <div className="inline-block rounded-lg bg-white px-4 py-2 text-xs font-bold text-[#101D2C] border border-emerald-200">
+        <p className="text-sm text-[#555555]">{dict.forms.successBody}</p>
+        <div className="inline-block rounded bg-white px-4 py-2 text-xs font-bold text-[#222222] border border-[#2D7A4F]/30">
           {dict.forms.referenceLabel}: {referenceCode}
         </div>
         <div>
@@ -82,9 +96,10 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
                 phone: "",
                 email: "",
                 tourists_count: "2",
-                preferred_date: "",
+                preferred_date: selectedDate ?? "",
                 preferred_contact: "phone",
                 comment: "",
+                website_hp: "",
               });
             }}
           >
@@ -96,15 +111,25 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-3.5">
+      <input
+        type="text"
+        name="website_hp"
+        value={form.website_hp}
+        onChange={(e) => setForm({ ...form, website_hp: e.target.value })}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
       {tourTitle && (
-        <div className="rounded-lg bg-[#F8F7F3] px-3.5 py-2.5 text-xs font-medium text-[#101D2C] border border-[#101D2C]/10">
+        <div className="rounded bg-[#F5F1EB] px-3 py-2 text-xs font-semibold text-[#222222] border border-[#E7E1D8]">
           {tourTitle}
         </div>
       )}
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#101D2C]">
+        <label className="mb-1 block text-xs font-semibold text-[#3A3530]">
           {dict.forms.fullName} *
         </label>
         <Input
@@ -115,7 +140,7 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#101D2C]">
+        <label className="mb-1 block text-xs font-semibold text-[#3A3530]">
           {dict.forms.phone} *
         </label>
         <Input
@@ -128,7 +153,7 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#101D2C]">
+          <label className="mb-1 block text-xs font-semibold text-[#3A3530]">
             {dict.forms.touristsCount} *
           </label>
           <Input
@@ -141,21 +166,27 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#101D2C]">
+          <label className="mb-1 block text-xs font-semibold text-[#3A3530]">
             {dict.forms.preferredDate} *
           </label>
           <Input
             type="date"
             required={Boolean(tourId)}
-            value={form.preferred_date}
-            onChange={(e) => setForm({ ...form, preferred_date: e.target.value })}
+            value={effectiveDate}
+            onChange={(e) => {
+              if (onSelectedDateChange) {
+                onSelectedDateChange(e.target.value);
+              } else {
+                setForm({ ...form, preferred_date: e.target.value });
+              }
+            }}
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#101D2C]">
+          <label className="mb-1 block text-xs font-semibold text-[#3A3530]">
             {dict.forms.email}
           </label>
           <Input
@@ -165,7 +196,7 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#101D2C]">
+          <label className="mb-1 block text-xs font-semibold text-[#3A3530]">
             {dict.forms.preferredContact}
           </label>
           <Select
@@ -181,22 +212,22 @@ export function TourRequestForm({ tourId = null, tourTitle, locale, dict }: Tour
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#101D2C]">
+        <label className="mb-1 block text-xs font-semibold text-[#3A3530]">
           {dict.forms.comment}
         </label>
         <Textarea
-          rows={3}
+          rows={2}
           value={form.comment}
           onChange={(e) => setForm({ ...form, comment: e.target.value })}
         />
       </div>
 
-      <Button type="submit" variant="gold" className="w-full" size="lg" disabled={loading}>
+      <Button type="submit" variant="coral" className="w-full uppercase tracking-wider" size="lg" disabled={loading}>
         {loading ? dict.forms.submitting : dict.forms.submit}
       </Button>
 
-      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#222831]/65">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A66B]" />
+      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#666666]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F]" />
         <span>{dict.tour.requestCardSub}</span>
       </p>
     </form>

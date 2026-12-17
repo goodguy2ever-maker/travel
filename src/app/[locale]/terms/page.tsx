@@ -21,9 +21,9 @@ export default async function TermsPage({
   const dict = getDictionary(locale);
 
   return (
-    <div className="py-12 sm:py-16">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-6 rounded-2xl border border-[#101D2C]/10 bg-white p-8 sm:p-10">
-        <h1 className="font-display text-3xl font-semibold text-[#101D2C]">
+    <div className="bg-white py-12 sm:py-16">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-6 rounded border border-[#E7E1D8] bg-[#F5F1EB]/40 p-8 sm:p-10">
+        <h1 className="font-display text-3xl font-bold text-[#222222]">
           {dict.pages.termsTitle}
         </h1>
         <p className="text-sm leading-relaxed text-[#222831]/80">

@@ -38,7 +38,7 @@ export default async function FaqPage({
       },
       {
         q: "Как быстро менеджер связывается после отправки заявки?",
-        a: "В рабочее время (Пн–Сб, 09:00–20:00) мы отвечаем в течение 15–30 минут удобным для вас способом: звонок, Telegram или WhatsApp.",
+        a: "Наши 4 менеджера работают ежедневно без выходных (Пн–Вс, 08:00–23:00) и отвечают в течение 15–30 минут удобным для вас способом: звонок, Telegram или WhatsApp.",
       },
     ],
     uz: [
@@ -56,7 +56,7 @@ export default async function FaqPage({
       },
       {
         q: "Ariza yuborilgandan so'ng menejer qancha vaqtda bog'lanadi?",
-        a: "Ish vaqtida (Du–Sha, 09:00–20:00) 15–30 daqiqa ichida siz tanlagan aloqa usuli orqali javob beramiz.",
+        a: "Menejerlarimiz har kuni dam olish kunlarisiz (Du–Ya, 08:00–23:00) ishlaydi va 15–30 daqiqa ichida siz tanlagan aloqa usuli orqali javob beradi.",
       },
     ],
     en: [
@@ -74,32 +74,32 @@ export default async function FaqPage({
       },
       {
         q: "How quickly will an advisor respond to my request?",
-        a: "During business hours (Mon–Sat, 09:00–20:00), an advisor responds within 15–30 minutes via your chosen channel.",
+        a: "Our advisors operate 7 days a week (Mon–Sun, 08:00–23:00 Tashkent time) and respond within 15–30 minutes via phone, Telegram, or WhatsApp.",
       },
     ],
   };
 
   return (
-    <div className="py-12 sm:py-16">
+    <div className="bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="space-y-3">
-          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#101D2C]">
+        <div className="space-y-3 border-b border-[#E7E1D8] pb-6">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#222222]">
             {dict.pages.faqTitle}
           </h1>
-          <p className="text-base text-[#222831]/75">{dict.pages.faqSub}</p>
+          <p className="text-base text-[#5C5852]">{dict.pages.faqSub}</p>
         </div>
 
         <div className="space-y-4">
           {items[locale].map((item) => (
             <div
               key={item.q}
-              className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 space-y-2 shadow-sm"
+              className="rounded border border-[#E7E1D8] bg-[#F5F1EB]/40 p-6 space-y-2"
             >
               <div className="flex items-start gap-3">
-                <HelpCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#C6A66B]" />
-                <h2 className="font-display text-lg font-semibold text-[#101D2C]">{item.q}</h2>
+                <HelpCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#D94436]" />
+                <h2 className="font-display text-lg font-bold text-[#222222]">{item.q}</h2>
               </div>
-              <p className="pl-8 text-sm leading-relaxed text-[#222831]/80">{item.a}</p>
+              <p className="pl-8 text-sm leading-relaxed text-[#5C5852]">{item.a}</p>
             </div>
           ))}
         </div>

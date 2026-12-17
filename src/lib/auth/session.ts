@@ -24,7 +24,7 @@ export async function getCurrentStaff(): Promise<StaffSession | null> {
     const staff = store.staffUsers.find((u) => u.role === demoRole && u.is_active);
     return {
       userId: staff?.id ?? "staff-admin-1",
-      email: staff?.email ?? `${demoRole}@silkhorizon.uz`,
+      email: staff?.email ?? `${demoRole}@dilrabo.com`,
       fullName: staff?.full_name ?? "Demo Staff",
       role: demoRole,
       isDemoMode: true,

@@ -68,10 +68,10 @@ export default async function ToursCatalogPage({
     <div className="py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#101D2C]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#D94436]">
             {dict.tour.catalogTitle}
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-[#222831]/70">
+          <p className="mt-2 text-sm sm:text-base text-[#555555]">
             {dict.tour.catalogSub}
           </p>
         </div>
@@ -80,10 +80,10 @@ export default async function ToursCatalogPage({
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/${locale}/tours`}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+            className={`rounded px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors ${
               !category
-                ? "bg-[#101D2C] text-[#F8F7F3]"
-                : "bg-white border border-[#101D2C]/15 text-[#222831] hover:border-[#C6A66B]"
+                ? "bg-[#D94436] text-white"
+                : "bg-[#F5F1EB] border border-[#E7E1D8] text-[#222222] hover:border-[#D94436]"
             }`}
           >
             {dict.hero.allCategories}
@@ -95,10 +95,10 @@ export default async function ToursCatalogPage({
               <Link
                 key={cat.id}
                 href={`/${locale}/tours?category=${cat.slug}`}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors ${
                   active
-                    ? "bg-[#C6A66B] text-[#101D2C]"
-                    : "bg-white border border-[#101D2C]/15 text-[#222831] hover:border-[#C6A66B]"
+                    ? "bg-[#2D7A4F] text-white"
+                    : "bg-[#F5F1EB] border border-[#E7E1D8] text-[#222222] hover:border-[#D94436]"
                 }`}
               >
                 {tr?.name ?? cat.slug}

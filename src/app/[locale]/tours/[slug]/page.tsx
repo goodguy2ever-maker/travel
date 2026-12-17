@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
   BedDouble,
@@ -10,18 +11,22 @@ import {
   Hotel,
   MapPin,
   Sparkles,
+  Star,
   Users,
   Utensils,
   X,
 } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { pickTranslation } from "@/lib/i18n/config";
-import { getSimilarTours, getTourBySlug } from "@/lib/data/public-queries";
+import {
+  getSimilarTours,
+  getSiteSettings,
+  getTourBySlug,
+} from "@/lib/data/public-queries";
 import { formatMoney, getSiteUrl } from "@/lib/utils";
 import { TourGallery } from "@/components/public/TourGallery";
-import { TourRequestForm } from "@/components/public/TourRequestForm";
 import { TourCard } from "@/components/public/TourCard";
-import { Badge } from "@/components/ui/primitives";
+import { TourDetailInteractive } from "@/components/public/TourDetailInteractive";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -66,7 +71,10 @@ export default async function TourDetailPage({
   const locale = rawLocale as Locale;
   const dict = getDictionary(locale);
 
-  const tour = await getTourBySlug(slug);
+  const [tour, settings] = await Promise.all([
+    getTourBySlug(slug),
+    getSiteSettings(),
+  ]);
   if (!tour) {
     notFound();
   }
@@ -77,6 +85,48 @@ export default async function TourDetailPage({
   const catTr = pickTranslation(tour.category?.category_translations, locale);
   const mainImage = tour.tour_images?.find((i) => i.is_main) ?? tour.tour_images?.[0];
   const siteUrl = getSiteUrl();
+
+  const minG = tour.min_group_size ?? 2;
+  const maxG = tour.max_group_size ?? 12;
+  const groupLabel =
+    locale === "uz"
+      ? `${minG}–${maxG} mehmon`
+      : locale === "en"
+        ? `${minG}–${maxG} guests`
+        : `${minG}–${maxG} гостей`;
+  const fromLabel = locale === "uz" ? "dan" : locale === "en" ? "from" : "от";
+  const priceOnRequestLabel =
+    locale === "uz"
+      ? "So'rov bo'yicha"
+      : locale === "en"
+        ? "Price on request"
+        : "По запросу";
+  const isPriceOnRequest = tour.base_price <= 0;
+  const workHours =
+    locale === "uz"
+      ? settings.contacts.work_hours_uz
+      : locale === "en"
+        ? settings.contacts.work_hours_en
+        : settings.contacts.work_hours_ru;
+
+  const anchorTabs = [
+    { href: "#overview", label: dict.tour.descriptionTitle },
+    { href: "#itinerary", label: dict.tour.itineraryTitle },
+    ...(tour.tour_departures && tour.tour_departures.length > 0
+      ? [
+          {
+            href: "#dates",
+            label:
+              locale === "uz"
+                ? "Sanalar va narxlar"
+                : locale === "en"
+                  ? "Dates & Prices"
+                  : "Даты и цены",
+          },
+        ]
+      : []),
+    { href: "#services", label: dict.tour.includedTitle },
+  ];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -100,275 +150,323 @@ export default async function TourDetailPage({
     },
   };
 
+  const leftContent = (
+    <>
+      {/* 1. Gallery */}
+      <TourGallery
+        images={tour.tour_images ?? []}
+        title={tr?.title ?? tour.slug}
+        locale={locale}
+      />
+
+      {/* 3. Overview & Brief Info */}
+      <section id="overview" className="scroll-mt-32 space-y-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 rounded border border-[#E7E1D8] bg-[#FAF8F5] p-5">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#666666] flex items-center gap-1">
+              <Globe className="h-3.5 w-3.5 text-[#D94436]" />
+              {dict.tour.country}
+            </p>
+            <p className="mt-1 text-sm font-bold text-[#222222]">{destTr?.name ?? "—"}</p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#666666] flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5 text-[#D94436]" />
+              {dict.tour.city}
+            </p>
+            <p className="mt-1 text-sm font-bold text-[#222222]">{tr?.city ?? "—"}</p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#666666] flex items-center gap-1">
+              <Calendar className="h-3.5 w-3.5 text-[#D94436]" />
+              {dict.tour.duration}
+            </p>
+            <p className="mt-1 text-sm font-bold text-[#222222]">
+              {tour.days} {dict.tour.daysShort} / {tour.nights} {dict.tour.nightsShort}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#666666]">{dict.tour.dates}</p>
+            <p className="mt-1 text-sm font-bold text-[#222222]">
+              {tour.start_date && tour.end_date
+                ? `${tour.start_date} — ${tour.end_date}`
+                : dict.tour.flexibleDates}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#666666]">
+              {dict.tour.travelType}
+            </p>
+            <p className="mt-1 text-sm font-bold text-[#222222] capitalize">
+              {catTr?.name ?? tour.travel_type}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#666666] flex items-center gap-1">
+              <Users className="h-3.5 w-3.5 text-[#D94436]" />
+              {locale === "uz" ? "Guruh" : locale === "en" ? "Group size" : "Размер группы"}
+            </p>
+            <p className="mt-1 text-sm font-bold text-[#222222]">{groupLabel}</p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <h2 className="font-display text-2xl font-bold text-[#D94436]">
+            {dict.tour.descriptionTitle}
+          </h2>
+          <p className="text-base leading-relaxed text-[#333333] whitespace-pre-line">
+            {tr?.full_description ?? tr?.short_description ?? ""}
+          </p>
+        </div>
+      </section>
+
+      {/* 7. SKR-Style Day-by-Day Itinerary with Coral Numerals */}
+      {tr?.itinerary && tr.itinerary.length > 0 && (
+        <section id="itinerary" className="scroll-mt-32 space-y-5 border-t border-[#E7E1D8] pt-8">
+          <h2 className="font-display text-2xl font-bold text-[#D94436]">
+            {dict.tour.itineraryTitle}
+          </h2>
+          <div className="divide-y divide-[#E7E1D8] rounded border border-[#E7E1D8] bg-white">
+            {tr.itinerary.map((step) => (
+              <div key={step.day} className="flex gap-5 p-5">
+                <div className="shrink-0 w-12 text-center">
+                  <span className="font-display text-3xl font-bold text-[#D94436] leading-none">
+                    {step.day}
+                  </span>
+                  <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-[#666666]">
+                    {dict.tour.dayLabel}
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-[#222222]">{step.title}</h3>
+                  <p className="text-sm leading-relaxed text-[#555555]">{step.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 6, 8, 9, 10. Hotel & Services (Included / Excluded) */}
+      <section id="services" className="scroll-mt-32 space-y-6 border-t border-[#E7E1D8] pt-8">
+        {tour.hotel_name && (
+          <div className="rounded border border-[#E7E1D8] bg-[#FAF8F5] p-6 space-y-4">
+            <h2 className="font-display text-xl font-bold text-[#D94436]">
+              {dict.tour.hotelTitle}
+            </h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex items-start gap-3 rounded bg-white p-3.5 border border-[#E7E1D8]">
+                <Hotel className="mt-0.5 h-4 w-4 text-[#D94436]" />
+                <div>
+                  <p className="text-[11px] uppercase text-[#666666]">{dict.tour.hotelName}</p>
+                  <p className="text-sm font-bold text-[#222222]">{tour.hotel_name}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded bg-white p-3.5 border border-[#E7E1D8]">
+                <Sparkles className="mt-0.5 h-4 w-4 text-[#D94436]" />
+                <div>
+                  <p className="text-[11px] uppercase text-[#666666]">{dict.tour.hotelCategory}</p>
+                  <p className="text-sm font-bold text-[#222222]">{tour.hotel_category ?? "—"}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded bg-white p-3.5 border border-[#E7E1D8]">
+                <BedDouble className="mt-0.5 h-4 w-4 text-[#D94436]" />
+                <div>
+                  <p className="text-[11px] uppercase text-[#666666]">{dict.tour.roomType}</p>
+                  <p className="text-sm font-bold text-[#222222]">{tour.room_type ?? "—"}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded bg-white p-3.5 border border-[#E7E1D8]">
+                <Utensils className="mt-0.5 h-4 w-4 text-[#D94436]" />
+                <div>
+                  <p className="text-[11px] uppercase text-[#666666]">{dict.tour.mealPlan}</p>
+                  <p className="text-sm font-bold text-[#222222]">{tour.meal_plan ?? "—"}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="rounded border border-[#E7E1D8] bg-white p-6 space-y-3">
+            <h3 className="font-display text-lg font-bold text-[#2D7A4F]">
+              {dict.tour.includedTitle}
+            </h3>
+            <ul className="space-y-2">
+              {(tr?.included_items ?? []).map((item) => (
+                <li key={item} className="flex items-start gap-2 text-sm text-[#333333]">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F] stroke-[2.5]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded border border-[#E7E1D8] bg-white p-6 space-y-3">
+            <h3 className="font-display text-lg font-bold text-[#D94436]">
+              {dict.tour.excludedTitle}
+            </h3>
+            <ul className="space-y-2">
+              {(tr?.excluded_items ?? []).map((item) => (
+                <li key={item} className="flex items-start gap-2 text-sm text-[#555555]">
+                  <X className="mt-0.5 h-4 w-4 shrink-0 text-[#D94436]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {tr?.additional_conditions && (
+          <div className="rounded border border-[#E7E1D8] bg-[#F5F1EB] p-5 space-y-1.5">
+            <h3 className="font-display text-base font-bold text-[#222222]">
+              {dict.tour.conditionsTitle}
+            </h3>
+            <p className="text-sm text-[#444444]">{tr.additional_conditions}</p>
+          </div>
+        )}
+      </section>
+    </>
+  );
+
+  const priceBlock = (
+    <div className="space-y-1">
+      <div className="flex items-baseline gap-2">
+        {isPriceOnRequest ? (
+          <span className="font-display text-2xl font-bold text-[#2D7A4F]">
+            {priceOnRequestLabel}
+          </span>
+        ) : (
+          <>
+            <span className="text-xs font-semibold uppercase text-[#666666]">{fromLabel}</span>
+            <span className="font-display text-3xl font-bold text-[#222222]">
+              {formatMoney(tour.base_price, tour.currency, locale)}
+            </span>
+            {tour.old_price && tour.old_price > tour.base_price && (
+              <span className="text-sm text-[#888888] line-through">
+                {formatMoney(tour.old_price, tour.currency, locale)}
+              </span>
+            )}
+          </>
+        )}
+      </div>
+      <p className="text-xs text-[#666666]">
+        {tour.price_type === "per_package" ? dict.tour.perPackage : dict.tour.perPerson} •{" "}
+        <span className="font-semibold text-[#2D7A4F]">{groupLabel}</span>
+      </p>
+    </div>
+  );
+
   return (
-    <div className="py-10 sm:py-14">
+    <div className="bg-white pb-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-        {/* Breadcrumbs */}
-        <nav className="flex flex-wrap items-center gap-2 text-xs text-[#222831]/65">
-          <Link href={`/${locale}`} className="hover:text-[#101D2C]">
-            {dict.nav.home}
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <Link href={`/${locale}/tours`} className="hover:text-[#101D2C]">
-            {dict.nav.tours}
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <span className="font-medium text-[#101D2C]">{tr?.title ?? tour.slug}</span>
-        </nav>
+      {/* SKR-Style Tour Hero Panorama with Floating Summary Card */}
+      <section className="relative min-h-[340px] sm:min-h-[400px] bg-[#222222] flex items-end overflow-hidden">
+        {mainImage?.url && (
+          <Image
+            src={mainImage.url}
+            alt={tr?.title ?? tour.slug}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover opacity-85"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-        {/* Header & Badges */}
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {catTr?.name && <Badge variant="navy">{catTr.name}</Badge>}
-            {tour.is_special_offer && (
-              <Badge variant="gold">
-                <Sparkles className="mr-1 h-3 w-3" />
-                {dict.tour.specialOfferBadge}
-              </Badge>
-            )}
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#101D2C] leading-tight">
-            {tr?.title ?? tour.slug}
-          </h1>
-          <div className="flex flex-wrap items-center gap-4 text-sm text-[#222831]/75">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-4 w-4 text-[#C6A66B]" />
-              {destTr?.name}
-              {tr?.city ? `, ${tr.city}` : ""}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-4 w-4 text-[#C6A66B]" />
-              {tour.days} {dict.tour.daysShort} / {tour.nights} {dict.tour.nightsShort}
-            </span>
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="max-w-xl rounded bg-white/95 p-6 shadow-xl backdrop-blur-md space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-[#666666]">
+              <span>
+                {tour.days} {dict.tour.daysShort} • {catTr?.name ?? tour.travel_type}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[#F5A623]">
+                <Star className="h-3.5 w-3.5 fill-current" />
+                <span className="text-[#222222]">4.9</span>
+              </span>
+            </div>
+            <p className="font-display text-2xl sm:text-3xl font-bold uppercase text-[#D94436]">
+              {destTr?.name ?? tr?.city ?? ""}
+            </p>
+            <h1 className="text-lg sm:text-xl font-bold text-[#222222] leading-snug">
+              {tr?.title ?? tour.slug}
+            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E7E1D8] text-xs">
+              <span className="font-bold text-[#222222] text-sm">
+                {isPriceOnRequest
+                  ? priceOnRequestLabel
+                  : `${fromLabel} ${formatMoney(tour.base_price, tour.currency, locale)}`}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-[#D94436]">
+                <Users className="h-3.5 w-3.5" />
+                {groupLabel}
+              </span>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Main 2-column content */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-          {/* Left column: Gallery + Details */}
-          <div className="lg:col-span-8 space-y-10">
-            {/* 1. Gallery */}
-            <TourGallery
-              images={tour.tour_images ?? []}
-              title={tr?.title ?? tour.slug}
-              locale={locale}
-            />
+      {/* Breadcrumb & Sticky Anchor Bar */}
+      <div className="border-b border-[#E7E1D8] bg-[#FAF8F5]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs text-[#666666]">
+            <Link href={`/${locale}`} className="hover:text-[#D94436]">
+              {dict.nav.home}
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <Link href={`/${locale}/tours`} className="hover:text-[#D94436]">
+              {dict.nav.tours}
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <span className="font-semibold text-[#222222]">{tr?.title ?? tour.slug}</span>
+          </nav>
 
-            {/* 3. Brief info grid */}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 rounded-2xl border border-[#101D2C]/10 bg-white p-6">
-              <div>
-                <p className="text-xs text-[#222831]/55 flex items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5 text-[#C6A66B]" />
-                  {dict.tour.country}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[#101D2C]">{destTr?.name ?? "—"}</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#222831]/55 flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#C6A66B]" />
-                  {dict.tour.city}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[#101D2C]">{tr?.city ?? "—"}</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#222831]/55 flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-[#C6A66B]" />
-                  {dict.tour.duration}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[#101D2C]">
-                  {tour.days} {dict.tour.daysShort} / {tour.nights} {dict.tour.nightsShort}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-[#222831]/55">{dict.tour.dates}</p>
-                <p className="mt-1 text-sm font-semibold text-[#101D2C]">
-                  {tour.start_date && tour.end_date
-                    ? `${tour.start_date} — ${tour.end_date}`
-                    : dict.tour.flexibleDates}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-[#222831]/55">{dict.tour.travelType}</p>
-                <p className="mt-1 text-sm font-semibold text-[#101D2C] capitalize">
-                  {catTr?.name ?? tour.travel_type}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-[#222831]/55 flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5 text-[#C6A66B]" />
-                  {dict.tour.availableSeats}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[#101D2C]">
-                  {tour.available_seats ?? "—"}
-                </p>
-              </div>
-            </div>
-
-            {/* 5. Detailed description */}
-            <section className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 sm:p-8 space-y-3">
-              <h2 className="font-display text-2xl font-semibold text-[#101D2C]">
-                {dict.tour.descriptionTitle}
-              </h2>
-              <p className="text-base leading-relaxed text-[#222831]/80 whitespace-pre-line">
-                {tr?.full_description ?? tr?.short_description ?? ""}
-              </p>
-            </section>
-
-            {/* 6. Hotel Information */}
-            {tour.hotel_name && (
-              <section className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 sm:p-8 space-y-5">
-                <h2 className="font-display text-2xl font-semibold text-[#101D2C]">
-                  {dict.tour.hotelTitle}
-                </h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex items-start gap-3 rounded-xl bg-[#F8F7F3] p-4">
-                    <Hotel className="mt-0.5 h-5 w-5 text-[#C6A66B]" />
-                    <div>
-                      <p className="text-xs text-[#222831]/55">{dict.tour.hotelName}</p>
-                      <p className="font-semibold text-[#101D2C]">{tour.hotel_name}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 rounded-xl bg-[#F8F7F3] p-4">
-                    <Sparkles className="mt-0.5 h-5 w-5 text-[#C6A66B]" />
-                    <div>
-                      <p className="text-xs text-[#222831]/55">{dict.tour.hotelCategory}</p>
-                      <p className="font-semibold text-[#101D2C]">{tour.hotel_category ?? "—"}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 rounded-xl bg-[#F8F7F3] p-4">
-                    <BedDouble className="mt-0.5 h-5 w-5 text-[#C6A66B]" />
-                    <div>
-                      <p className="text-xs text-[#222831]/55">{dict.tour.roomType}</p>
-                      <p className="font-semibold text-[#101D2C]">{tour.room_type ?? "—"}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 rounded-xl bg-[#F8F7F3] p-4">
-                    <Utensils className="mt-0.5 h-5 w-5 text-[#C6A66B]" />
-                    <div>
-                      <p className="text-xs text-[#222831]/55">{dict.tour.mealPlan}</p>
-                      <p className="font-semibold text-[#101D2C]">{tour.meal_plan ?? "—"}</p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* 7. Itinerary */}
-            {tr?.itinerary && tr.itinerary.length > 0 && (
-              <section className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 sm:p-8 space-y-6">
-                <h2 className="font-display text-2xl font-semibold text-[#101D2C]">
-                  {dict.tour.itineraryTitle}
-                </h2>
-                <div className="space-y-5 border-l-2 border-[#C6A66B]/40 pl-6">
-                  {tr.itinerary.map((step) => (
-                    <div key={step.day} className="relative">
-                      <span className="absolute -left-[31px] top-1 h-3 w-3 rounded-full bg-[#C6A66B] ring-4 ring-white" />
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#9c7d44]">
-                        {dict.tour.dayLabel} {step.day}
-                      </p>
-                      <h3 className="mt-1 text-base font-semibold text-[#101D2C]">{step.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-[#222831]/75">
-                        {step.description}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* 8 & 9. Included / Excluded */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <section className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 space-y-4">
-                <h3 className="font-display text-xl font-semibold text-[#101D2C]">
-                  {dict.tour.includedTitle}
-                </h3>
-                <ul className="space-y-2.5">
-                  {(tr?.included_items ?? []).map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-sm text-[#222831]/80">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 space-y-4">
-                <h3 className="font-display text-xl font-semibold text-[#101D2C]">
-                  {dict.tour.excludedTitle}
-                </h3>
-                <ul className="space-y-2.5">
-                  {(tr?.excluded_items ?? []).map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-sm text-[#222831]/75">
-                      <X className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
-
-            {/* 10. Additional Conditions */}
-            {tr?.additional_conditions && (
-              <section className="rounded-2xl border border-[#C6A66B]/30 bg-[#C6A66B]/8 p-6 space-y-2">
-                <h3 className="font-display text-lg font-semibold text-[#101D2C]">
-                  {dict.tour.conditionsTitle}
-                </h3>
-                <p className="text-sm leading-relaxed text-[#222831]/80">
-                  {tr.additional_conditions}
-                </p>
-              </section>
-            )}
+          <div className="flex flex-wrap items-center gap-4">
+            {anchorTabs.map((tab) => (
+              <a
+                key={tab.href}
+                href={tab.href}
+                className="text-xs font-bold uppercase tracking-wider text-[#444444] hover:text-[#D94436]"
+              >
+                {tab.label}
+              </a>
+            ))}
+            <a
+              href="#inquiry-sidebar"
+              className="rounded bg-[#D94436] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#bf372a]"
+            >
+              {dict.tour.submitRequest}
+            </a>
           </div>
-
-          {/* Right column: Price + 11. Booking Request Form */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-            <div className="rounded-2xl border border-[#101D2C]/15 bg-white p-6 shadow-lg space-y-5">
-              <div className="border-b border-[#101D2C]/10 pb-5">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-display text-3xl font-bold text-[#101D2C]">
-                    {formatMoney(tour.base_price, tour.currency, locale)}
-                  </span>
-                  {tour.old_price && tour.old_price > tour.base_price && (
-                    <span className="text-sm text-[#222831]/45 line-through">
-                      {formatMoney(tour.old_price, tour.currency, locale)}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-[#222831]/65">
-                  {tour.price_type === "per_package"
-                    ? dict.tour.perPackage
-                    : dict.tour.perPerson}
-                </p>
-              </div>
-
-              <div>
-                <h2 className="font-display text-xl font-semibold text-[#101D2C]">
-                  {dict.tour.requestCardTitle}
-                </h2>
-              </div>
-
-              <TourRequestForm
-                tourId={tour.id}
-                tourTitle={tr?.title ?? tour.slug}
-                locale={locale}
-                dict={dict}
-              />
-            </div>
-          </aside>
         </div>
+      </div>
 
-        {/* 12. Similar Tour Packages */}
+      {/* Main 2-column Interactive Area */}
+      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8 space-y-14">
+        <TourDetailInteractive
+          tourId={tour.id}
+          tourTitle={tr?.title ?? tour.slug}
+          currency={tour.currency}
+          singleSupplement={tour.single_supplement}
+          departures={tour.tour_departures ?? []}
+          locale={locale}
+          dict={dict}
+          phone={settings.contacts.phone}
+          workHours={workHours}
+          leftContent={leftContent}
+          priceBlock={priceBlock}
+        />
+
         {similarTours.length > 0 && (
-          <section className="pt-8 border-t border-[#101D2C]/10 space-y-6">
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#101D2C]">
+          <section className="border-t border-[#E7E1D8] pt-10 space-y-6">
+            <h2 className="font-display text-2xl font-bold text-[#D94436]">
               {dict.tour.similarTitle}
             </h2>
-            <div className="grid grid-cols-1 gap-7 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               {similarTours.map((sim) => (
                 <TourCard key={sim.id} tour={sim} locale={locale} dict={dict} />
               ))}

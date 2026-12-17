@@ -42,5 +42,15 @@ export function escapeCsvCell(value: string | number | null | undefined): string
 }
 
 export function getSiteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined);
+  if (configured) {
+    return configured.replace(/\/$/, "");
+  }
+  return process.env.NODE_ENV === "production"
+    ? "https://booking.dilrabo.com"
+    : "http://localhost:3000";
 }

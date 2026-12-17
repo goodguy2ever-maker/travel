@@ -13,6 +13,7 @@ interface HeroSearchFormProps {
   dict: Dictionary;
   destinations: DestinationRecord[];
   categories: CategoryRecord[];
+  totalToursCount: number;
 }
 
 export function HeroSearchForm({
@@ -20,6 +21,7 @@ export function HeroSearchForm({
   dict,
   destinations,
   categories,
+  totalToursCount,
 }: HeroSearchFormProps) {
   const router = useRouter();
   const [country, setCountry] = useState("");
@@ -36,13 +38,32 @@ export function HeroSearchForm({
     router.push(`/${locale}/tours${qs ? `?${qs}` : ""}`);
   }
 
+  const widgetTitle =
+    locale === "uz"
+      ? "Sayohatingizni tanlang:"
+      : locale === "en"
+        ? "Choose your journey:"
+        : "Выберите ваше путешествие:";
+
+  const availableNote =
+    locale === "uz"
+      ? `${totalToursCount} ta tur tanlash uchun mavjud`
+      : locale === "en"
+        ? `${totalToursCount} curated tours available`
+        : `${totalToursCount} туров доступно к подбору`;
+
   return (
     <form
       onSubmit={handleSearch}
-      className="mt-8 grid grid-cols-1 gap-3 rounded-2xl border border-white/20 bg-[#F8F7F3]/95 p-3 sm:p-4 shadow-2xl backdrop-blur-md md:grid-cols-4"
+      className="rounded border border-white/60 bg-white/95 p-5 sm:p-6 shadow-2xl backdrop-blur-md space-y-3.5 text-left"
     >
-      <div className="text-left">
-        <label className="mb-1 block px-1 text-[11px] font-semibold uppercase tracking-wider text-[#222831]/60">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E7E1D8] pb-3">
+        <h2 className="font-display text-lg font-bold text-[#222222]">{widgetTitle}</h2>
+        <span className="text-[11px] font-semibold text-[#2D7A4F]">{availableNote}</span>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#666666]">
           {dict.hero.searchDestination}
         </label>
         <Select value={country} onChange={(e) => setCountry(e.target.value)}>
@@ -58,41 +79,41 @@ export function HeroSearchForm({
         </Select>
       </div>
 
-      <div className="text-left">
-        <label className="mb-1 block px-1 text-[11px] font-semibold uppercase tracking-wider text-[#222831]/60">
-          {dict.hero.searchCategory}
-        </label>
-        <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">{dict.hero.allCategories}</option>
-          {categories.map((cat) => {
-            const tr = pickTranslation(cat.category_translations, locale);
-            return (
-              <option key={cat.id} value={cat.slug}>
-                {tr?.name ?? cat.slug}
-              </option>
-            );
-          })}
-        </Select>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#666666]">
+            {dict.hero.searchCategory}
+          </label>
+          <Select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">{dict.hero.allCategories}</option>
+            {categories.map((cat) => {
+              const tr = pickTranslation(cat.category_translations, locale);
+              return (
+                <option key={cat.id} value={cat.slug}>
+                  {tr?.name ?? cat.slug}
+                </option>
+              );
+            })}
+          </Select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#666666]">
+            {dict.hero.searchDuration}
+          </label>
+          <Select value={duration} onChange={(e) => setDuration(e.target.value)}>
+            <option value="">{dict.hero.anyDuration}</option>
+            <option value="short">{dict.hero.shortStay}</option>
+            <option value="medium">{dict.hero.mediumStay}</option>
+            <option value="long">{dict.hero.longStay}</option>
+          </Select>
+        </div>
       </div>
 
-      <div className="text-left">
-        <label className="mb-1 block px-1 text-[11px] font-semibold uppercase tracking-wider text-[#222831]/60">
-          {dict.hero.searchDuration}
-        </label>
-        <Select value={duration} onChange={(e) => setDuration(e.target.value)}>
-          <option value="">{dict.hero.anyDuration}</option>
-          <option value="short">{dict.hero.shortStay}</option>
-          <option value="medium">{dict.hero.mediumStay}</option>
-          <option value="long">{dict.hero.longStay}</option>
-        </Select>
-      </div>
-
-      <div className="flex items-end">
-        <Button type="submit" variant="gold" size="md" className="w-full h-11">
-          <Search className="h-4 w-4" />
-          {dict.hero.searchButton}
-        </Button>
-      </div>
+      <Button type="submit" variant="gold" size="lg" className="w-full">
+        <Search className="h-4 w-4" />
+        {dict.hero.searchButton}
+      </Button>
     </form>
   );
 }
