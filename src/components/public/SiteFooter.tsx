@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Compass, Mail, MapPin, Phone, Send, Star } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Mail, MapPin, Phone, Send, Star } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale, SiteSettingsMap } from "@/types/database";
 
@@ -50,14 +51,15 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         {/* Top brand & trust bar */}
         <div className="flex flex-col gap-6 pb-10 border-b border-[#E7E1D8] md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1.5">
-            <Link href={`/${locale}`} className="inline-flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded border border-[#E7E1D8] bg-white text-[#D94436]">
-                <Compass className="h-5 w-5" />
-              </span>
-              <span className="font-display text-2xl font-bold text-[#D94436]">
-                {settings.brand.name}
-              </span>
+          <div className="space-y-2">
+            <Link href={`/${locale}`} className="inline-flex items-center" aria-label={settings.brand.name}>
+              <Image
+                src="/images/dilrabo-logo.png"
+                alt={settings.brand.name}
+                width={247}
+                height={196}
+                className="h-16 w-auto object-contain"
+              />
             </Link>
             <p className="text-xs text-[#666666]">{tagline}</p>
           </div>

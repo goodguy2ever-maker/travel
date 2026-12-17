@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Compass, Lock, ShieldAlert } from "lucide-react";
+import { Lock, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { loginAdminAction } from "@/lib/actions/admin";
 import { Button, Input, Select } from "@/components/ui/primitives";
@@ -41,13 +42,17 @@ export function AdminLoginClient({
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#101D2C] p-4">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#F8F7F3] p-8 shadow-2xl space-y-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#101D2C] text-[#C6A66B]">
-            <Compass className="h-6 w-6" />
-          </span>
+        <div className="flex items-center gap-3.5">
+          <Image
+            src="/images/dilrabo-logo.png"
+            alt="Dilrabo Travel"
+            width={247}
+            height={196}
+            className="h-14 w-auto object-contain"
+          />
           <div>
-            <h1 className="font-display text-2xl font-semibold text-[#101D2C]">
-              Dilrabo Travel CMS
+            <h1 className="font-display text-xl font-semibold text-[#101D2C]">
+              Dilrabo CMS
             </h1>
             <p className="text-xs text-[#222831]/65">Staff &amp; Operations Portal</p>
           </div>

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Check, Compass, Globe, Menu, Phone, Star, X } from "lucide-react";
+import { Check, Globe, Menu, Phone, Star, X } from "lucide-react";
 import { LOCALES, LOCALE_LABELS } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale, SiteSettingsMap } from "@/types/database";
@@ -93,19 +94,20 @@ export function SiteHeader({ locale, dict, settings }: SiteHeaderProps) {
 
       {/* Main Navigation Bar */}
       <header className="sticky top-0 z-40 border-b border-[#E7E1D8] bg-white/97 backdrop-blur-md shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-        <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link href={`/${locale}`} className="flex items-center gap-3 group">
-            <span className="flex h-11 w-11 items-center justify-center rounded border border-[#E7E1D8] bg-white shadow-sm text-[#D94436] transition-colors group-hover:border-[#D94436]">
-              <Compass className="h-6 w-6" />
-            </span>
-            <div className="leading-tight">
-              <span className="font-display text-xl font-bold tracking-tight text-[#D94436] block">
-                {settings.brand.name}
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#666666] hidden sm:block">
-                booking.dilrabo.com
-              </span>
-            </div>
+        <div className="mx-auto flex h-[78px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link
+            href={`/${locale}`}
+            className="flex items-center shrink-0 py-1"
+            aria-label={settings.brand.name}
+          >
+            <Image
+              src="/images/dilrabo-logo.png"
+              alt={settings.brand.name}
+              width={247}
+              height={196}
+              priority
+              className="h-[54px] sm:h-[60px] w-auto object-contain"
+            />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-6" aria-label="Main navigation">
