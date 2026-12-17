@@ -47,14 +47,18 @@ export async function getAdminDashboardData() {
   const [{ data: tours }, { data: requests }, { data: destinations }] = await Promise.all([
     supabase
       .from("tours")
-      .select("*, tour_translations(*), tour_images(*)")
+      .select("id, slug, base_price, currency, status, created_at, tour_translations(locale, title)")
       .order("created_at", { ascending: false }),
-    supabase.from("requests").select("*").order("created_at", { ascending: false }),
+    supabase
+      .from("requests")
+      .select("id, reference_code, full_name, phone, company_name, status, created_at")
+      .order("created_at", { ascending: false }),
     supabase
       .from("destinations")
-      .select("*, destination_translations(*)")
+      .select("id, slug, country_code, destination_translations(locale, name)")
       .eq("is_popular", true)
-      .order("sort_order", { ascending: true }),
+      .order("sort_order", { ascending: true })
+      .limit(5),
   ]);
 
   const tourList = (tours as TourRecord[] | null) ?? [];
@@ -97,7 +101,7 @@ export async function getAdminTours(): Promise<TourRecord[]> {
   const { data } = await supabase
     .from("tours")
     .select(
-      "*, tour_translations(*), tour_images(*), destination:destinations(*, destination_translations(*)), category:categories(*, category_translations(*))"
+      "id, slug, destination_id, category_id, tour_type, travel_type, base_price, old_price, currency, price_type, days, nights, start_date, end_date, available_seats, status, is_featured, is_special_offer, sort_order, popularity_score, created_at, updated_at, tour_translations(locale, title, city), tour_images(id, url, is_main), destination:destinations(id, slug, destination_translations(locale, name)), category:categories(id, slug, category_translations(locale, name))"
     )
     .order("created_at", { ascending: false });
 

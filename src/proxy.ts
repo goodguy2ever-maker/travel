@@ -85,17 +85,6 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    const [{ data: staffProfile }, { data: roleRow }] = await Promise.all([
-      supabase.from("users").select("is_active").eq("id", user.id).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle(),
-    ]);
-
-    if (!staffProfile || !staffProfile.is_active || !roleRow?.role) {
-      const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = "/admin/login";
-      return NextResponse.redirect(loginUrl);
-    }
-
     return response;
   }
 

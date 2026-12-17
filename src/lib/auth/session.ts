@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ export { DEMO_ADMIN_COOKIE, canAccessSection, type StaffSession } from "./rbac";
  * When Supabase is configured, strictly uses Supabase Auth + DB user_roles.
  * When Supabase env vars are absent (local preview), supports demo session cookie.
  */
-export async function getCurrentStaff(): Promise<StaffSession | null> {
+export const getCurrentStaff = cache(async (): Promise<StaffSession | null> => {
   if (!isSupabaseConfigured()) {
     const cookieStore = await cookies();
     const demoRole = cookieStore.get(DEMO_ADMIN_COOKIE)?.value as AppRole | undefined;
@@ -62,7 +63,7 @@ export async function getCurrentStaff(): Promise<StaffSession | null> {
     role: roleRow.role as AppRole,
     isDemoMode: false,
   };
-}
+});
 
 export async function requireStaff(allowedRoles?: AppRole[]): Promise<StaffSession> {
   const session = await getCurrentStaff();

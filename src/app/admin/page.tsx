@@ -173,7 +173,9 @@ export default async function AdminDashboardPage() {
                     </p>
                     <p className="text-xs text-[#222831]/60 flex items-center gap-1">
                       <MapPin className="h-3 w-3 text-[#C6A66B]" />
-                      {formatMoney(tour.base_price, tour.currency, "ru")}
+                      {tour.base_price <= 0
+                        ? "По запросу"
+                        : formatMoney(tour.base_price, tour.currency, "ru")}
                     </p>
                   </div>
                   <Badge
