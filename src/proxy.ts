@@ -26,6 +26,7 @@ export async function proxy(request: NextRequest) {
     pathname === "/sitemap.xml" ||
     pathname === "/robots.txt" ||
     pathname === "/llms.txt" ||
+    pathname === "/payment" ||
     pathname.includes(".")
   ) {
     return NextResponse.next();

@@ -45,3 +45,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsMap = {
     work_hours_en: "Mon–Sun: 08:00 – 23:00",
   },
 };
+
+export const PAYMENT_GATEWAY_URL =
+  process.env.NEXT_PUBLIC_PAYMENT_URL?.trim() ||
+  "https://ecom.ipakyulibank.uz/payment/uz?type=qr&cashbox=681bd13a-ed08-472e-94a5-bd32d42b2e40";

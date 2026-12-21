@@ -55,7 +55,7 @@ export function buildTravelAgencyJsonLd(
     "@id": `${siteUrl}/#organization`,
     name: settings.brand.name || "Dilrabo Travel",
     url: `${siteUrl}/${locale}`,
-    logo: `${siteUrl}/images/logo.png`,
+    logo: `${siteUrl}/images/dilrabo-logo.png`,
     description,
     foundingDate: "2018",
     telephone: settings.contacts.phone,
