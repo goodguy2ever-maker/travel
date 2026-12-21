@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { buildLocalizedAlternates } from "@/lib/seo/structured-data";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -8,7 +9,10 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return { title: getDictionary(locale as Locale).pages.privacyTitle };
+  return {
+    title: getDictionary(locale as Locale).pages.privacyTitle,
+    alternates: buildLocalizedAlternates(locale, "/privacy"),
+  };
 }
 
 export default async function PrivacyPage({

@@ -10,6 +10,7 @@ import {
 } from "@/lib/data/public-queries";
 import { TourCard } from "@/components/public/TourCard";
 import { ToursFilterBar } from "@/components/public/ToursFilterBar";
+import { buildLocalizedAlternates } from "@/lib/seo/structured-data";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -22,6 +23,7 @@ export async function generateMetadata({
   return {
     title: dict.tour.catalogTitle,
     description: dict.tour.catalogSub,
+    alternates: buildLocalizedAlternates(locale, "/tours"),
   };
 }
 

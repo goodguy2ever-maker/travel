@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { HelpCircle } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { buildFaqJsonLd, safeJsonLd } from "@/lib/seo/structured-data";
+import { buildFaqJsonLd, buildLocalizedAlternates, safeJsonLd } from "@/lib/seo/structured-data";
 import { getSiteUrl } from "@/lib/utils";
 import type { Locale } from "@/types/database";
 
@@ -12,7 +12,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale as Locale);
-  return { title: dict.pages.faqTitle, description: dict.pages.faqSub };
+  return {
+    title: dict.pages.faqTitle,
+    description: dict.pages.faqSub,
+    alternates: buildLocalizedAlternates(locale, "/faq"),
+  };
 }
 
 export default async function FaqPage({

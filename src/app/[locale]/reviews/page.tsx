@@ -3,6 +3,7 @@ import { Star } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { pickTranslation } from "@/lib/i18n/config";
 import { getPublishedReviews } from "@/lib/data/public-queries";
+import { buildLocalizedAlternates } from "@/lib/seo/structured-data";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -12,7 +13,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale as Locale);
-  return { title: dict.pages.reviewsTitle, description: dict.pages.reviewsSub };
+  return {
+    title: dict.pages.reviewsTitle,
+    description: dict.pages.reviewsSub,
+    alternates: buildLocalizedAlternates(locale, "/reviews"),
+  };
 }
 
 export default async function ReviewsPage({

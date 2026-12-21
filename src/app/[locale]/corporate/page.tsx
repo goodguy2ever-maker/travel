@@ -3,6 +3,7 @@ import { Briefcase, Building2, CheckCircle2, Globe, Users } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { CorporateRequestForm } from "@/components/public/CorporateRequestForm";
 import { Badge } from "@/components/ui/primitives";
+import { buildLocalizedAlternates } from "@/lib/seo/structured-data";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -12,7 +13,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale as Locale);
-  return { title: dict.pages.corporateTitle, description: dict.pages.corporateSub };
+  return {
+    title: dict.pages.corporateTitle,
+    description: dict.pages.corporateSub,
+    alternates: buildLocalizedAlternates(locale, "/corporate"),
+  };
 }
 
 export default async function CorporatePage({

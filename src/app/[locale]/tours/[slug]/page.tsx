@@ -44,8 +44,13 @@ export async function generateMetadata({
   const siteUrl = getSiteUrl();
   const mainImage = tour.tour_images?.find((i) => i.is_main) ?? tour.tour_images?.[0];
 
+  const rawTitle = tr?.seo_title ?? tr?.title ?? tour.slug;
+  const resolvedTitle = /dilrabo travel/i.test(rawTitle)
+    ? { absolute: rawTitle }
+    : rawTitle;
+
   return {
-    title: tr?.seo_title ?? tr?.title ?? tour.slug,
+    title: resolvedTitle,
     description: tr?.seo_description ?? tr?.short_description ?? undefined,
     alternates: {
       canonical: `${siteUrl}/${locale}/tours/${tour.slug}`,

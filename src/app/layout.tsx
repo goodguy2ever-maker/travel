@@ -16,12 +16,9 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: {
-    default: "Dilrabo Travel — Small-Group Tours & Uzbekistan Travel Operator",
-    template: "%s | Dilrabo Travel",
-  },
+  title: "Dilrabo Travel — Small-Group Tours & Uzbekistan Travel Operator",
   description:
-    "Dilrabo Travel (booking.dilrabo.com): small-group tours across Uzbekistan, Fergana Valley, and worldwide destinations with guaranteed departures.",
+    "Dilrabo Travel: small-group tours across Uzbekistan, Fergana Valley, and worldwide destinations with guaranteed departures.",
   openGraph: {
     type: "website",
     siteName: "Dilrabo Travel",

@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { pickTranslation } from "@/lib/i18n/config";
 import { getDestinations } from "@/lib/data/public-queries";
 import { Badge } from "@/components/ui/primitives";
+import { buildLocalizedAlternates } from "@/lib/seo/structured-data";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -18,6 +19,7 @@ export async function generateMetadata({
   return {
     title: dict.destinations.title,
     description: dict.destinations.subtitle,
+    alternates: buildLocalizedAlternates(locale, "/destinations"),
   };
 }
 

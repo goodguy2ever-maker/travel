@@ -3,6 +3,7 @@ import { Clock, Mail, MapPin, Phone, Send } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getSiteSettings } from "@/lib/data/public-queries";
 import { TourRequestForm } from "@/components/public/TourRequestForm";
+import { buildLocalizedAlternates } from "@/lib/seo/structured-data";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -12,7 +13,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale as Locale);
-  return { title: dict.pages.contactsTitle, description: dict.pages.contactsSub };
+  return {
+    title: dict.pages.contactsTitle,
+    description: dict.pages.contactsSub,
+    alternates: buildLocalizedAlternates(locale, "/contacts"),
+  };
 }
 
 export default async function ContactsPage({

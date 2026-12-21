@@ -5,7 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { AdminLoginClient } from "@/components/admin/AdminLoginClient";
 
 export const metadata: Metadata = {
-  title: "Staff Login | Dilrabo Portal",
+  title: { absolute: "Staff Login | Dilrabo Portal" },
   robots: { index: false, follow: false },
 };
 

@@ -1,4 +1,5 @@
 import { pickTranslation } from "@/lib/i18n/config";
+import { getSiteUrl } from "@/lib/utils";
 import type {
   DestinationTranslation,
   Locale,
@@ -6,6 +7,19 @@ import type {
   TourRecord,
   TourTranslation,
 } from "@/types/database";
+
+export function buildLocalizedAlternates(locale: string, subPath = "") {
+  const siteUrl = getSiteUrl();
+  const normalizedSub = subPath.startsWith("/") || subPath === "" ? subPath : `/${subPath}`;
+  return {
+    canonical: `${siteUrl}/${locale}${normalizedSub}`,
+    languages: {
+      ru: `${siteUrl}/ru${normalizedSub}`,
+      uz: `${siteUrl}/uz${normalizedSub}`,
+      en: `${siteUrl}/en${normalizedSub}`,
+    },
+  };
+}
 
 /**
  * Safely serializes JSON-LD for embedding inside a `<script type="application/ld+json">` tag.
