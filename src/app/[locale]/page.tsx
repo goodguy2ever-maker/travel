@@ -164,10 +164,10 @@ export default async function HomePage({
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left headline + promo starburst */}
             <div className="lg:col-span-7 text-white space-y-5">
-              <div className="inline-flex items-center gap-2 rounded bg-[#D94436] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow">
+              <div className="inline-flex items-center gap-2 rounded bg-[#D94436] px-3 py-1 text-xs font-semibold text-white shadow">
                 Dilrabo Travel • Est. 2018
               </div>
-              <h1 className="font-display text-3xl sm:text-5xl font-bold leading-[1.12] drop-shadow">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold leading-[1.14] drop-shadow">
                 {heroTitle}
               </h1>
               <p className="max-w-xl text-sm sm:text-base leading-relaxed text-white/95 drop-shadow">
@@ -190,12 +190,12 @@ export default async function HomePage({
           {/* Bottom Split Trust / Consultation Strip */}
           <div className="mt-8 grid grid-cols-1 overflow-hidden rounded border border-white/50 bg-white/95 shadow-lg backdrop-blur-md lg:grid-cols-12">
             <div className="p-5 sm:p-6 lg:col-span-8">
-              <p className="font-display text-sm sm:text-base font-bold uppercase tracking-wide text-[#D94436]">
+              <p className="font-display text-base font-bold text-[#D94436]">
                 {locale === "uz"
-                  ? "KICHIK GURUHLAR — O'ZBEKISTON VA DUNYO BO'YLAB"
+                  ? "Kichik guruhlar — O'zbekiston va dunyo bo'ylab"
                   : locale === "en"
-                    ? "SMALL GROUPS — ACROSS UZBEKISTAN & WORLDWIDE"
-                    : "МАЛЫЕ ГРУППЫ — ПО УЗБЕКИСТАНУ И ВСЕМУ МИРУ"}
+                    ? "Small groups — across Uzbekistan & worldwide"
+                    : "Малые группы — по Узбекистану и всему миру"}
               </p>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {trustChecks.map((check) => (
@@ -211,7 +211,7 @@ export default async function HomePage({
             </div>
 
             <div className="flex flex-col justify-center border-t border-[#E7E1D8] bg-[#F5F1EB] p-5 sm:p-6 lg:col-span-4 lg:border-l lg:border-t-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+              <p className="text-xs font-semibold text-[#555555]">
                 {locale === "uz"
                   ? "Mutaxassis maslahati"
                   : locale === "en"
@@ -220,12 +220,12 @@ export default async function HomePage({
               </p>
               <a
                 href={`tel:${settings.contacts.phone.replace(/\s+/g, "")}`}
-                className="mt-1 inline-flex items-center gap-2 text-xl font-extrabold text-[#2D7A4F] hover:underline"
+                className="mt-1 inline-flex items-center gap-2 text-xl font-bold tabular-nums text-[#2D7A4F] hover:underline"
               >
                 <Phone className="h-4 w-4" />
                 {settings.contacts.phone}
               </a>
-              <p className="mt-1 text-[11px] text-[#555555]">
+              <p className="mt-1 text-xs text-[#555555]">
                 {locale === "uz"
                   ? settings.contacts.work_hours_uz
                   : locale === "en"
@@ -246,7 +246,7 @@ export default async function HomePage({
       {/* 2. Three Photo Tiles Section */}
       <section className="py-14 bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#D94436] text-center">
+          <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#D94436] text-center">
             {locale === "uz"
               ? "Dilrabo Travel: Kichik guruhli turlar va mualliflik sayohatlari"
               : locale === "en"
@@ -348,14 +348,14 @@ export default async function HomePage({
             <div className="lg:col-span-8 space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E7E1D8] pb-3">
                 <div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#D94436]">
+                  <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#D94436]">
                     {dict.home.featuredTitle}
                   </h2>
                   <p className="mt-1 text-sm text-[#666666]">{dict.home.featuredSub}</p>
                 </div>
                 <Link
                   href={`/${locale}/tours`}
-                  className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#D94436] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#D94436] hover:underline"
                 >
                   {dict.home.allTours}
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -397,7 +397,7 @@ export default async function HomePage({
                           </span>
                         </div>
                         {tr?.trip_label && (
-                          <p className="text-[11px] font-semibold text-[#D94436]">{tr.trip_label}</p>
+                          <p className="text-xs font-semibold text-[#D94436]">{tr.trip_label}</p>
                         )}
                         <p className="text-xs leading-relaxed text-[#555555] line-clamp-3">
                           “{tr?.content ?? ""}”
@@ -408,7 +408,7 @@ export default async function HomePage({
                 </div>
                 <Link
                   href={`/${locale}/reviews`}
-                  className="inline-flex w-full h-9 items-center justify-center rounded border border-[#D94436] bg-white text-xs font-bold uppercase tracking-wider text-[#D94436] hover:bg-[#D94436] hover:text-white transition-colors"
+                  className="inline-flex w-full h-9 items-center justify-center rounded border border-[#D94436] bg-white text-xs font-semibold text-[#D94436] hover:bg-[#D94436] hover:text-white transition-colors"
                 >
                   {dict.nav.reviews} →
                 </Link>
@@ -417,7 +417,7 @@ export default async function HomePage({
               <div className="rounded border border-[#E7E1D8] bg-[#F5F1EB] p-5 space-y-3">
                 <div className="flex items-center gap-2 text-[#D94436]">
                   <Building2 className="h-5 w-5" />
-                  <span className="text-xs font-bold uppercase tracking-wider">
+                  <span className="text-xs font-semibold">
                     {dict.home.corporateBadge}
                   </span>
                 </div>
@@ -429,7 +429,7 @@ export default async function HomePage({
                 </p>
                 <Link
                   href={`/${locale}/corporate`}
-                  className="inline-flex h-9 w-full items-center justify-center rounded bg-[#2D7A4F] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#23613e]"
+                  className="inline-flex h-9 w-full items-center justify-center rounded bg-[#2D7A4F] text-xs font-semibold text-white hover:bg-[#23613e]"
                 >
                   {dict.nav.corporate}
                 </Link>
@@ -444,14 +444,14 @@ export default async function HomePage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#D94436]">
+              <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#D94436]">
                 {dict.home.popularDestinationsTitle}
               </h2>
               <p className="mt-1 text-sm text-[#666666]">{dict.home.popularDestinationsSub}</p>
             </div>
             <Link
               href={`/${locale}/destinations`}
-              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#D94436] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#D94436] hover:underline"
             >
               {dict.home.allDestinations} ({destinations.length}) →
             </Link>
@@ -478,7 +478,7 @@ export default async function HomePage({
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
                     <h3 className="font-display text-base font-bold">{tr?.name ?? dest.slug}</h3>
-                    <p className="mt-0.5 text-[11px] text-[#EFEAE2] flex items-center gap-1">
+                    <p className="mt-0.5 text-xs text-[#EFEAE2] flex items-center gap-1 tabular-nums">
                       <MapPin className="h-3 w-3 text-[#D94436]" />
                       {dest.tours_count} {dict.home.toursCount}
                     </p>
@@ -495,10 +495,10 @@ export default async function HomePage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-5 space-y-4">
-              <span className="inline-block rounded bg-[#D94436] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              <span className="inline-block rounded bg-[#D94436] px-3 py-1 text-xs font-semibold text-white">
                 {dict.home.corporateBadge}
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#222222]">
+              <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#222222]">
                 {dict.home.corporateTitle}
               </h2>
               <p className="text-sm leading-relaxed text-[#555555]">{dict.home.corporateSub}</p>

@@ -76,14 +76,14 @@ export function SiteHeader({ locale, dict, settings }: SiteHeaderProps) {
               </span>
             ))}
           </div>
-          <div className="flex items-center gap-4 text-[11px] font-medium">
-            <span className="inline-flex items-center gap-1 text-[#2D7A4F] font-semibold">
+          <div className="flex items-center gap-4 text-xs font-medium">
+            <span className="inline-flex items-center gap-1 text-[#2D7A4F] font-semibold tabular-nums">
               <Star className="h-3.5 w-3.5 fill-[#2D7A4F] text-[#2D7A4F]" />
               4.9 / 5
             </span>
             <a
               href={`tel:${settings.contacts.phone.replace(/\s+/g, "")}`}
-              className="inline-flex items-center gap-1 text-[#222222] hover:text-[#D94436]"
+              className="inline-flex items-center gap-1 text-[#222222] hover:text-[#D94436] tabular-nums"
             >
               <Phone className="h-3 w-3 text-[#2D7A4F]" />
               {settings.contacts.phone}
@@ -117,7 +117,7 @@ export function SiteHeader({ locale, dict, settings }: SiteHeaderProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`text-[13px] font-semibold uppercase tracking-wide transition-colors py-2 border-b-2 ${
+                  className={`text-sm font-semibold transition-colors py-2 border-b-2 ${
                     active
                       ? "border-[#D94436] text-[#D94436]"
                       : "border-transparent text-[#222222] hover:text-[#D94436]"
@@ -141,7 +141,7 @@ export function SiteHeader({ locale, dict, settings }: SiteHeaderProps) {
                 <Link
                   key={loc}
                   href={buildLocaleHref(loc)}
-                  className={`rounded-sm px-2 py-1 text-[11px] font-bold transition-colors ${
+                  className={`rounded-sm px-2.5 py-1 text-xs font-semibold transition-colors ${
                     locale === loc
                       ? "bg-[#D94436] text-white"
                       : "text-[#444444] hover:text-[#D94436]"
@@ -155,7 +155,7 @@ export function SiteHeader({ locale, dict, settings }: SiteHeaderProps) {
             <Button
               variant="coral"
               size="sm"
-              className="hidden sm:inline-flex uppercase tracking-wide text-xs"
+              className="hidden sm:inline-flex text-xs font-semibold"
               onClick={() => setModalOpen(true)}
             >
               {dict.nav.pickTour}

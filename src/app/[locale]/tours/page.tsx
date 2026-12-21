@@ -68,7 +68,7 @@ export default async function ToursCatalogPage({
     <div className="py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#D94436]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#D94436]">
             {dict.tour.catalogTitle}
           </h1>
           <p className="mt-2 text-sm sm:text-base text-[#555555]">
@@ -80,7 +80,7 @@ export default async function ToursCatalogPage({
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/${locale}/tours`}
-            className={`rounded px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors ${
+            className={`rounded px-4 py-1.5 text-xs font-semibold transition-colors ${
               !category
                 ? "bg-[#D94436] text-white"
                 : "bg-[#F5F1EB] border border-[#E7E1D8] text-[#222222] hover:border-[#D94436]"
@@ -95,7 +95,7 @@ export default async function ToursCatalogPage({
               <Link
                 key={cat.id}
                 href={`/${locale}/tours?category=${cat.slug}`}
-                className={`rounded px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors ${
+                className={`rounded px-4 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? "bg-[#2D7A4F] text-white"
                     : "bg-[#F5F1EB] border border-[#E7E1D8] text-[#222222] hover:border-[#D94436]"

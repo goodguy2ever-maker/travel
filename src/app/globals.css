@@ -21,21 +21,25 @@
   --color-sand-deep: var(--sand-deep);
   --color-taupe: var(--taupe);
   --color-charcoal: var(--charcoal);
-  --font-sans: var(--font-inter), var(--font-manrope), system-ui, sans-serif;
-  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-inter), var(--font-manrope), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   background-color: #ffffff;
   color: var(--charcoal);
   font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
   overflow-x: hidden;
 }
 
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.015em;
 }

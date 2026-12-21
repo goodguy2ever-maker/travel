@@ -59,11 +59,11 @@ export function HeroSearchForm({
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#E7E1D8] pb-3">
         <h2 className="font-display text-lg font-bold text-[#222222]">{widgetTitle}</h2>
-        <span className="text-[11px] font-semibold text-[#2D7A4F]">{availableNote}</span>
+        <span className="text-xs font-semibold tabular-nums text-[#2D7A4F]">{availableNote}</span>
       </div>
 
       <div>
-        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#666666]">
+        <label className="mb-1.5 block text-xs font-medium text-[#555555]">
           {dict.hero.searchDestination}
         </label>
         <Select value={country} onChange={(e) => setCountry(e.target.value)}>
@@ -81,7 +81,7 @@ export function HeroSearchForm({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#666666]">
+          <label className="mb-1.5 block text-xs font-medium text-[#555555]">
             {dict.hero.searchCategory}
           </label>
           <Select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -98,7 +98,7 @@ export function HeroSearchForm({
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#666666]">
+          <label className="mb-1.5 block text-xs font-medium text-[#555555]">
             {dict.hero.searchDuration}
           </label>
           <Select value={duration} onChange={(e) => setDuration(e.target.value)}>

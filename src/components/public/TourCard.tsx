@@ -73,7 +73,7 @@ export function TourCard({
           )}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             {(tour.is_featured || tour.is_special_offer) && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#222222] shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-[#222222] shadow-sm">
                 <Star className="h-3 w-3 fill-[#F5A623] text-[#F5A623]" />
                 {tour.is_special_offer ? dict.tour.specialOfferBadge : "Bestseller"}
               </span>
@@ -83,7 +83,7 @@ export function TourCard({
 
         <div className="flex flex-col justify-between p-5 md:col-span-7">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#666666] tabular-nums">
               <span>
                 {tour.days} {dict.tour.daysShort} • {catTr?.name ?? tour.travel_type}
               </span>
@@ -95,10 +95,10 @@ export function TourCard({
             </div>
 
             <Link href={`/${locale}/tours/${tour.slug}`} className="mt-1.5 block">
-              <p className="font-display text-xl font-bold uppercase tracking-tight text-[#D94436]">
+              <p className="text-xs font-semibold text-[#D94436]">
                 {destTr?.name ?? tr?.city ?? ""}
               </p>
-              <h3 className="text-base font-bold text-[#222222] group-hover:text-[#D94436] transition-colors">
+              <h3 className="mt-0.5 font-display text-lg font-bold leading-snug text-[#222222] group-hover:text-[#D94436] transition-colors">
                 {tr?.title ?? tour.slug}
               </h3>
             </Link>
@@ -116,15 +116,15 @@ export function TourCard({
                 <Users className="h-3.5 w-3.5" />
                 {groupLabel}
               </span>
-              <div className="mt-0.5 flex items-baseline gap-2">
+              <div className="mt-0.5 flex items-baseline gap-2 tabular-nums">
                 {isPriceOnRequest ? (
-                  <span className="text-base font-extrabold text-[#2D7A4F]">
+                  <span className="text-base font-bold text-[#2D7A4F]">
                     {priceOnRequestLabel}
                   </span>
                 ) : (
                   <>
                     <span className="text-xs text-[#666666]">{fromLabel}</span>
-                    <span className="text-lg font-extrabold text-[#222222]">
+                    <span className="text-lg font-bold text-[#222222]">
                       {formatMoney(tour.base_price, tour.currency, locale)}
                     </span>
                     {tour.old_price && tour.old_price > tour.base_price && (
@@ -139,7 +139,7 @@ export function TourCard({
 
             <Link
               href={`/${locale}/tours/${tour.slug}`}
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#222222] group-hover:text-[#D94436]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#222222] group-hover:text-[#D94436]"
             >
               <span>{dict.tour.viewDetails}</span>
               <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-[#D94436] text-white transition-colors group-hover:bg-[#bf372a]">
@@ -173,12 +173,12 @@ export function TourCard({
         )}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {tour.is_special_offer && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#D94436] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#D94436] px-2.5 py-0.5 text-xs font-semibold text-white shadow">
               {dict.tour.specialOfferBadge}
             </span>
           )}
           {tour.is_featured && !tour.is_special_offer && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#222222] shadow">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-[#222222] shadow">
               <Star className="h-3 w-3 fill-[#F5A623] text-[#F5A623]" />
               Bestseller
             </span>
@@ -187,7 +187,7 @@ export function TourCard({
       </Link>
 
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+        <div className="flex items-center justify-between text-xs font-medium text-[#666666] tabular-nums">
           <span>
             {tour.days} {dict.tour.daysShort} / {tour.nights} {dict.tour.nightsShort}
           </span>
@@ -198,11 +198,11 @@ export function TourCard({
         </div>
 
         <Link href={`/${locale}/tours/${tour.slug}`} className="mt-2 block">
-          <p className="font-display text-lg font-bold uppercase tracking-tight text-[#D94436]">
+          <p className="text-xs font-semibold text-[#D94436]">
             {destTr?.name ?? ""}
             {tr?.city ? ` • ${tr.city}` : ""}
           </p>
-          <h3 className="mt-0.5 text-base font-bold leading-snug text-[#222222] group-hover:text-[#D94436] transition-colors line-clamp-2">
+          <h3 className="mt-1 font-display text-base sm:text-[17px] font-bold leading-snug text-[#222222] group-hover:text-[#D94436] transition-colors line-clamp-2">
             {tr?.title ?? tour.slug}
           </h3>
         </Link>
@@ -216,15 +216,15 @@ export function TourCard({
         <div className="mt-auto pt-4">
           <div className="flex items-center justify-between border-t border-[#EFEAE2] pt-3.5">
             <div>
-              <div className="flex items-baseline gap-1.5">
+              <div className="flex items-baseline gap-1.5 tabular-nums">
                 {isPriceOnRequest ? (
-                  <span className="text-base font-extrabold text-[#2D7A4F]">
+                  <span className="text-base font-bold text-[#2D7A4F]">
                     {priceOnRequestLabel}
                   </span>
                 ) : (
                   <>
                     <span className="text-xs text-[#666666]">{fromLabel}</span>
-                    <span className="text-lg font-extrabold text-[#222222]">
+                    <span className="text-lg font-bold text-[#222222]">
                       {formatMoney(tour.base_price, tour.currency, locale)}
                     </span>
                     {tour.old_price && tour.old_price > tour.base_price && (
@@ -235,14 +235,14 @@ export function TourCard({
                   </>
                 )}
               </div>
-              <p className="text-[11px] text-[#666666]">
+              <p className="text-xs text-[#666666]">
                 {tour.price_type === "per_package" ? dict.tour.perPackage : dict.tour.perPerson}
               </p>
             </div>
 
             <Link
               href={`/${locale}/tours/${tour.slug}`}
-              className="inline-flex h-9 items-center gap-1 rounded bg-[#D94436] px-3.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#bf372a]"
+              className="inline-flex h-9 items-center gap-1 rounded bg-[#D94436] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#bf372a]"
             >
               {dict.tour.viewDetails}
               <ChevronRight className="h-3.5 w-3.5" />

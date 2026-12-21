@@ -67,12 +67,12 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-2 rounded bg-[#F5F1EB] px-4 py-2 border border-[#E7E1D8]">
               <Star className="h-4 w-4 fill-[#2D7A4F] text-[#2D7A4F]" />
-              <span className="text-sm font-bold text-[#222222]">4.9 / 5</span>
+              <span className="text-sm font-bold tabular-nums text-[#222222]">4.9 / 5</span>
               <span className="text-xs text-[#666666]">Verified Guest Rating</span>
             </div>
             <Link
               href={`/${locale}/tours`}
-              className="inline-flex h-10 items-center gap-2 rounded bg-[#D94436] px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#bf372a]"
+              className="inline-flex h-10 items-center gap-2 rounded bg-[#D94436] px-5 text-xs font-semibold text-white hover:bg-[#bf372a]"
             >
               {dict.home.allTours}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -83,7 +83,7 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
         {/* SKR-style 4 columns with warm-sand section header bars */}
         <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#3A3530]">
+            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-semibold text-[#3A3530]">
               {dict.footer.navigation}
             </div>
             <ul className="mt-4 space-y-2.5 text-sm text-[#444444]">
@@ -116,7 +116,7 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
           </div>
 
           <div>
-            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#3A3530]">
+            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-semibold text-[#3A3530]">
               {dict.footer.legal}
             </div>
             <ul className="mt-4 space-y-2.5 text-sm text-[#444444]">
@@ -149,7 +149,7 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
           </div>
 
           <div>
-            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#3A3530]">
+            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-semibold text-[#3A3530]">
               {locale === "uz" ? "Filiallar" : locale === "en" ? "Branch Offices" : "Филиалы"}
             </div>
             <ul className="mt-4 space-y-2 text-xs text-[#444444]">
@@ -163,7 +163,7 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
           </div>
 
           <div>
-            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#3A3530]">
+            <div className="rounded-sm bg-[#EBE4D8] px-3 py-2 text-xs font-semibold text-[#3A3530]">
               {dict.footer.contacts}
             </div>
             <ul className="mt-4 space-y-3 text-sm text-[#444444]">
