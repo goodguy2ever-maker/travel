@@ -24,6 +24,7 @@ import {
   getTourBySlug,
 } from "@/lib/data/public-queries";
 import { formatMoney, getSiteUrl } from "@/lib/utils";
+import { buildTourJsonLd, safeJsonLd } from "@/lib/seo/structured-data";
 import { TourGallery } from "@/components/public/TourGallery";
 import { TourCard } from "@/components/public/TourCard";
 import { TourDetailInteractive } from "@/components/public/TourDetailInteractive";
@@ -128,27 +129,17 @@ export default async function TourDetailPage({
     { href: "#services", label: dict.tour.includedTitle },
   ];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "TouristTrip",
-    name: tr?.title ?? tour.slug,
-    description: tr?.short_description ?? tr?.full_description ?? "",
-    image: mainImage?.url,
-    touristType: tour.travel_type,
-    itinerary: (tr?.itinerary ?? []).map((item) => ({
-      "@type": "ListItem",
-      position: item.day,
-      name: item.title,
-      description: item.description,
-    })),
-    offers: {
-      "@type": "Offer",
-      url: `${siteUrl}/${locale}/tours/${tour.slug}`,
-      price: tour.base_price,
-      priceCurrency: tour.currency,
-      availability: "https://schema.org/InStock",
-    },
-  };
+  const jsonLd = buildTourJsonLd({
+    siteUrl,
+    locale,
+    tour,
+    tr,
+    destTr,
+    mainImageUrl: mainImage?.url,
+    priceOnRequestLabel,
+    homeLabel: dict.nav.home,
+    toursLabel: dict.nav.tours,
+  });
 
   const leftContent = (
     <>
@@ -361,7 +352,7 @@ export default async function TourDetailPage({
     <div className="bg-white pb-16">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       {/* SKR-Style Tour Hero Panorama with Floating Summary Card */}

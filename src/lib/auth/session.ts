@@ -3,9 +3,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoStore } from "@/lib/data/demo-store";
 import { DEMO_ADMIN_COOKIE, type StaffSession } from "./rbac";
 import type { AppRole } from "@/types/database";
+
+async function loadDemoStore() {
+  const { getDemoStore } = await import("@/lib/data/demo-store");
+  return getDemoStore();
+}
 
 export { DEMO_ADMIN_COOKIE, canAccessSection, type StaffSession } from "./rbac";
 
@@ -21,7 +25,7 @@ export const getCurrentStaff = cache(async (): Promise<StaffSession | null> => {
     if (!demoRole || !["admin", "manager", "content_manager"].includes(demoRole)) {
       return null;
     }
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     const staff = store.staffUsers.find((u) => u.role === demoRole && u.is_active);
     return {
       userId: staff?.id ?? "staff-admin-1",

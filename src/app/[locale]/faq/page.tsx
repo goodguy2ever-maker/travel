@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { HelpCircle } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { buildFaqJsonLd, safeJsonLd } from "@/lib/seo/structured-data";
+import { getSiteUrl } from "@/lib/utils";
 import type { Locale } from "@/types/database";
 
 export async function generateMetadata({
@@ -79,8 +81,14 @@ export default async function FaqPage({
     ],
   };
 
+  const faqJsonLd = buildFaqJsonLd(getSiteUrl(), locale, items[locale]);
+
   return (
     <div className="bg-white py-12 sm:py-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
+      />
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="space-y-3 border-b border-[#E7E1D8] pb-6">
           <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#222222]">

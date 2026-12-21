@@ -7,7 +7,6 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoStore } from "@/lib/data/demo-store";
 import { DEMO_ADMIN_COOKIE, requireStaff } from "@/lib/auth/session";
 import { requestStatusSchema, staffCreateSchema, tourUpsertSchema } from "@/lib/validation/schemas";
 import { checkRateLimit, validateImageUpload } from "@/lib/security/rate-limit";
@@ -23,6 +22,11 @@ import type {
   TourTranslation,
 } from "@/types/database";
 
+async function loadDemoStore() {
+  const { getDemoStore } = await import("@/lib/data/demo-store");
+  return getDemoStore();
+}
+
 async function recordActivity(
   actorId: string,
   actorName: string,
@@ -32,7 +36,7 @@ async function recordActivity(
   metadata: Record<string, unknown> = {}
 ) {
   if (!isSupabaseConfigured()) {
-    getDemoStore().activityLogs.unshift({
+    (await loadDemoStore()).activityLogs.unshift({
       id: `log-${Date.now()}`,
       actor_id: actorId,
       actor_name: actorName,
@@ -54,6 +58,76 @@ async function recordActivity(
     entity_id: entityId,
     metadata,
   });
+}
+
+const PUBLIC_LOCALES = ["ru", "uz", "en"] as const;
+
+function revalidateCatalogPaths() {
+  updateTag("tours");
+  updateTag("destinations");
+  updateTag("categories");
+  revalidatePath("/admin");
+  revalidatePath("/admin/tours");
+  revalidatePath("/admin/destinations");
+  revalidatePath("/admin/categories");
+  for (const loc of PUBLIC_LOCALES) {
+    revalidatePath(`/${loc}`);
+    revalidatePath(`/${loc}/tours`);
+    revalidatePath(`/${loc}/destinations`);
+  }
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/llms.txt");
+}
+
+function revalidateRequestsPaths() {
+  revalidatePath("/admin");
+  revalidatePath("/admin/requests");
+  revalidatePath("/admin/customers");
+}
+
+function revalidateReviewsPaths() {
+  updateTag("reviews");
+  revalidatePath("/admin");
+  revalidatePath("/admin/reviews");
+  for (const loc of PUBLIC_LOCALES) {
+    revalidatePath(`/${loc}`);
+    revalidatePath(`/${loc}/reviews`);
+  }
+}
+
+function revalidateCmsPaths() {
+  updateTag("cms");
+  revalidatePath("/admin");
+  revalidatePath("/admin/content");
+  for (const loc of PUBLIC_LOCALES) {
+    revalidatePath(`/${loc}`);
+    revalidatePath(`/${loc}/about`);
+    revalidatePath(`/${loc}/contacts`);
+  }
+  revalidatePath("/llms.txt");
+}
+
+async function enforceLoginRateLimit(key: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const mem = checkRateLimit(key, 5, 300_000);
+  if (!mem.allowed || !isSupabaseConfigured()) return mem;
+
+  try {
+    const adminClient = createAdminSupabaseClient();
+    if (!adminClient) return mem;
+    const { data, error } = await adminClient.rpc("consume_request_rate_limit", {
+      p_key: key,
+      p_limit: 5,
+      p_window_seconds: 300,
+    });
+    if (error || !Array.isArray(data) || data.length === 0) return mem;
+    const row = data[0] as { allowed: boolean; retry_after_seconds: number };
+    return {
+      allowed: Boolean(row.allowed),
+      retryAfterSeconds: Number(row.retry_after_seconds) || 300,
+    };
+  } catch {
+    return mem;
+  }
 }
 
 // =============================================================================
@@ -94,7 +168,7 @@ export async function loginAdminAction(formData: {
     hdrs.get("x-real-ip") ??
     "local";
   const loginKey = `admin_login:${ip}:${email.toLowerCase()}`;
-  const rate = checkRateLimit(loginKey, 5, 300_000);
+  const rate = await enforceLoginRateLimit(loginKey);
   if (!rate.allowed) {
     return {
       ok: false as const,
@@ -204,7 +278,7 @@ export async function upsertTourAction(payload: TourFormPayload) {
   const cleanSlug = slugify(payload.slug || payload.translations.ru.title || "tour");
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     const now = new Date().toISOString();
     const id = payload.id || `tour-${Date.now()}`;
     const existingIdx = store.tours.findIndex((t) => t.id === id);
@@ -262,10 +336,7 @@ export async function upsertTourAction(payload: TourFormPayload) {
       slug: cleanSlug,
       status: payload.status,
     });
-    revalidatePath("/admin/tours");
-    revalidatePath("/ru/tours");
-    revalidatePath("/uz/tours");
-    revalidatePath("/en/tours");
+    revalidateCatalogPaths();
     return { ok: true as const, id };
   }
 
@@ -356,12 +427,7 @@ export async function upsertTourAction(payload: TourFormPayload) {
     { slug: cleanSlug, status: payload.status }
   );
 
-  updateTag("tours");
-  updateTag("destinations");
-  revalidatePath("/admin/tours");
-  revalidatePath("/ru/tours");
-  revalidatePath("/uz/tours");
-  revalidatePath("/en/tours");
+  revalidateCatalogPaths();
   return { ok: true as const, id: tourId };
 }
 
@@ -369,13 +435,13 @@ export async function updateTourStatusAction(tourId: string, status: TourStatus)
   const staff = await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     const tour = store.tours.find((t) => t.id === tourId);
     if (!tour) return { ok: false as const, error: "Tour not found" };
     tour.status = status;
     tour.updated_at = new Date().toISOString();
     await recordActivity(staff.userId, staff.fullName, "change_tour_status", "tour", tourId, { status });
-    revalidatePath("/admin/tours");
+    revalidateCatalogPaths();
     return { ok: true as const };
   }
 
@@ -386,9 +452,7 @@ export async function updateTourStatusAction(tourId: string, status: TourStatus)
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "change_tour_status", "tour", tourId, { status });
-  updateTag("tours");
-  updateTag("destinations");
-  revalidatePath("/admin/tours");
+  revalidateCatalogPaths();
   return { ok: true as const };
 }
 
@@ -396,7 +460,7 @@ export async function duplicateTourAction(tourId: string) {
   const staff = await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     const original = store.tours.find((t) => t.id === tourId);
     if (!original) return { ok: false as const, error: "Tour not found" };
     const newId = `tour-${Date.now()}`;
@@ -413,7 +477,7 @@ export async function duplicateTourAction(tourId: string) {
     }));
     store.tours.unshift(copy);
     await recordActivity(staff.userId, staff.fullName, "duplicate_tour", "tour", newId);
-    revalidatePath("/admin/tours");
+    revalidateCatalogPaths();
     return { ok: true as const };
   }
 
@@ -476,7 +540,7 @@ export async function duplicateTourAction(tourId: string) {
   }
 
   await recordActivity(staff.userId, staff.fullName, "duplicate_tour", "tour", created.id);
-  revalidatePath("/admin/tours");
+  revalidateCatalogPaths();
   return { ok: true as const };
 }
 
@@ -484,10 +548,10 @@ export async function deleteTourAction(tourId: string) {
   const staff = await requireStaff(["admin"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     store.tours = store.tours.filter((t) => t.id !== tourId);
     await recordActivity(staff.userId, staff.fullName, "delete_tour", "tour", tourId);
-    revalidatePath("/admin/tours");
+    revalidateCatalogPaths();
     return { ok: true as const };
   }
 
@@ -498,9 +562,7 @@ export async function deleteTourAction(tourId: string) {
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "delete_tour", "tour", tourId);
-  updateTag("tours");
-  updateTag("destinations");
-  revalidatePath("/admin/tours");
+  revalidateCatalogPaths();
   return { ok: true as const };
 }
 
@@ -565,7 +627,7 @@ export async function upsertDestinationAction(input: {
     .filter(Boolean);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     const id = input.id || `dest-${Date.now()}`;
     const now = new Date().toISOString();
     const idx = store.destinations.findIndex((d) => d.id === id);
@@ -617,7 +679,7 @@ export async function upsertDestinationAction(input: {
     else store.destinations.push(next);
 
     await recordActivity(staff.userId, staff.fullName, "upsert_destination", "destination", id);
-    revalidatePath("/admin/destinations");
+    revalidateCatalogPaths();
     return { ok: true as const };
   }
 
@@ -676,8 +738,7 @@ export async function upsertDestinationAction(input: {
   );
 
   await recordActivity(staff.userId, staff.fullName, "upsert_destination", "destination", destId ?? null);
-  updateTag("destinations");
-  revalidatePath("/admin/destinations");
+  revalidateCatalogPaths();
   return { ok: true as const };
 }
 
@@ -695,7 +756,7 @@ export async function upsertCategoryAction(input: {
   const cleanSlug = slugify(input.slug || input.name_en || input.name_ru);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     const id = input.id || `cat-${Date.now()}`;
     const idx = store.categories.findIndex((c) => c.id === id);
     const next = {
@@ -713,7 +774,7 @@ export async function upsertCategoryAction(input: {
     if (idx >= 0) store.categories[idx] = next;
     else store.categories.push(next);
 
-    revalidatePath("/admin/categories");
+    revalidateCatalogPaths();
     return { ok: true as const };
   }
 
@@ -747,8 +808,7 @@ export async function upsertCategoryAction(input: {
   );
 
   await recordActivity(staff.userId, staff.fullName, "upsert_category", "category", catId ?? null);
-  updateTag("categories");
-  revalidatePath("/admin/categories");
+  revalidateCatalogPaths();
   return { ok: true as const };
 }
 
@@ -761,13 +821,13 @@ export async function updateRequestStatusAction(requestId: string, status: Reque
   if (!parsed.success) return { ok: false as const, error: "Invalid status" };
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     const req = store.requests.find((r) => r.id === requestId);
     if (!req) return { ok: false as const, error: "Request not found" };
     req.status = status;
     req.updated_at = new Date().toISOString();
     await recordActivity(staff.userId, staff.fullName, "update_request_status", "request", requestId, { status });
-    revalidatePath("/admin/requests");
+    revalidateRequestsPaths();
     return { ok: true as const };
   }
 
@@ -778,7 +838,7 @@ export async function updateRequestStatusAction(requestId: string, status: Reque
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "update_request_status", "request", requestId, { status });
-  revalidatePath("/admin/requests");
+  revalidateRequestsPaths();
   return { ok: true as const };
 }
 
@@ -786,13 +846,13 @@ export async function assignRequestManagerAction(requestId: string, managerId: s
   const staff = await requireStaff(["admin", "manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     const req = store.requests.find((r) => r.id === requestId);
     if (!req) return { ok: false as const, error: "Request not found" };
     req.assigned_to = managerId;
     req.assigned_to_name = store.staffUsers.find((u) => u.id === managerId)?.full_name ?? null;
     req.updated_at = new Date().toISOString();
-    revalidatePath("/admin/requests");
+    revalidateRequestsPaths();
     return { ok: true as const };
   }
 
@@ -806,7 +866,7 @@ export async function assignRequestManagerAction(requestId: string, managerId: s
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "assign_request_manager", "request", requestId, { managerId });
-  revalidatePath("/admin/requests");
+  revalidateRequestsPaths();
   return { ok: true as const };
 }
 
@@ -816,7 +876,7 @@ export async function addRequestNoteAction(requestId: string, note: string) {
   if (!trimmed) return { ok: false as const, error: "Note cannot be empty" };
 
   if (!isSupabaseConfigured()) {
-    getDemoStore().requestNotes.unshift({
+    (await loadDemoStore()).requestNotes.unshift({
       id: `note-${Date.now()}`,
       request_id: requestId,
       author_id: staff.userId,
@@ -824,7 +884,7 @@ export async function addRequestNoteAction(requestId: string, note: string) {
       note: trimmed,
       created_at: new Date().toISOString(),
     });
-    revalidatePath("/admin/requests");
+    revalidateRequestsPaths();
     return { ok: true as const };
   }
 
@@ -838,7 +898,7 @@ export async function addRequestNoteAction(requestId: string, note: string) {
   });
   if (error) return { ok: false as const, error: error.message };
 
-  revalidatePath("/admin/requests");
+  revalidateRequestsPaths();
   return { ok: true as const };
 }
 
@@ -846,11 +906,11 @@ export async function updateCustomerNotesAction(customerId: string, notes: strin
   await requireStaff(["admin", "manager"]);
 
   if (!isSupabaseConfigured()) {
-    const cust = getDemoStore().customers.find((c) => c.id === customerId);
+    const cust = (await loadDemoStore()).customers.find((c) => c.id === customerId);
     if (!cust) return { ok: false as const, error: "Customer not found" };
     cust.manager_notes = notes;
     cust.updated_at = new Date().toISOString();
-    revalidatePath("/admin/customers");
+    revalidateRequestsPaths();
     return { ok: true as const };
   }
 
@@ -863,7 +923,7 @@ export async function updateCustomerNotesAction(customerId: string, notes: strin
     .eq("id", customerId);
   if (error) return { ok: false as const, error: error.message };
 
-  revalidatePath("/admin/customers");
+  revalidateRequestsPaths();
   return { ok: true as const };
 }
 
@@ -874,10 +934,11 @@ export async function updateReviewStatusAction(reviewId: string, status: ReviewS
   const staff = await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    const rev = getDemoStore().reviews.find((r) => r.id === reviewId);
+    const rev = (await loadDemoStore()).reviews.find((r) => r.id === reviewId);
     if (!rev) return { ok: false as const, error: "Not found" };
     rev.status = status;
-    revalidatePath("/admin/reviews");
+    await recordActivity(staff.userId, staff.fullName, "moderate_review", "review", reviewId, { status });
+    revalidateReviewsPaths();
     return { ok: true as const };
   }
 
@@ -888,8 +949,7 @@ export async function updateReviewStatusAction(reviewId: string, status: ReviewS
   if (error) return { ok: false as const, error: error.message };
 
   await recordActivity(staff.userId, staff.fullName, "moderate_review", "review", reviewId, { status });
-  updateTag("reviews");
-  revalidatePath("/admin/reviews");
+  revalidateReviewsPaths();
   return { ok: true as const };
 }
 
@@ -906,7 +966,7 @@ export async function createReviewAction(input: {
   await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    getDemoStore().reviews.unshift({
+    (await loadDemoStore()).reviews.unshift({
       id: `rev-${Date.now()}`,
       tour_id: null,
       author_name: input.author_name,
@@ -922,7 +982,7 @@ export async function createReviewAction(input: {
         { locale: "en", content: input.content_en || input.content_ru, trip_label: input.trip_label_ru },
       ],
     });
-    revalidatePath("/admin/reviews");
+    revalidateReviewsPaths();
     return { ok: true as const };
   }
 
@@ -948,8 +1008,7 @@ export async function createReviewAction(input: {
     { review_id: data.id, locale: "en", content: input.content_en || input.content_ru, trip_label: input.trip_label_ru },
   ]);
 
-  updateTag("reviews");
-  revalidatePath("/admin/reviews");
+  revalidateReviewsPaths();
   return { ok: true as const };
 }
 
@@ -984,12 +1043,11 @@ export async function updateContentCmsAction(input: {
   const staff = await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     store.banner = { ...store.banner, ...input.banner };
     store.settings.contacts = { ...store.settings.contacts, ...input.contacts };
     await recordActivity(staff.userId, staff.fullName, "update_cms_content", "site_settings", "hero_main");
-    revalidatePath("/admin/content");
-    revalidatePath("/ru");
+    revalidateCmsPaths();
     return { ok: true as const };
   }
 
@@ -1002,9 +1060,7 @@ export async function updateContentCmsAction(input: {
   ]);
 
   await recordActivity(staff.userId, staff.fullName, "update_cms_content", "site_settings", "hero_main");
-  updateTag("cms");
-  revalidatePath("/admin/content");
-  revalidatePath("/ru");
+  revalidateCmsPaths();
   return { ok: true as const };
 }
 
@@ -1026,7 +1082,7 @@ export async function createStaffUserAction(input: {
   const data = parsed.data;
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = (await loadDemoStore());
     if (store.staffUsers.some((u) => u.email.toLowerCase() === data.email.toLowerCase())) {
       return { ok: false as const, error: "Сотрудник с таким email уже существует." };
     }
@@ -1102,7 +1158,7 @@ export async function updateStaffUserAction(userId: string, role: AppRole, isAct
   const staff = await requireStaff(["admin"]);
 
   if (!isSupabaseConfigured()) {
-    const user = getDemoStore().staffUsers.find((u) => u.id === userId);
+    const user = (await loadDemoStore()).staffUsers.find((u) => u.id === userId);
     if (!user) return { ok: false as const, error: "User not found" };
     user.role = role;
     user.is_active = isActive;

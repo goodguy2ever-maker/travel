@@ -1,7 +1,12 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoStore } from "@/lib/data/demo-store";
+import { DEFAULT_HERO_BANNER, DEFAULT_SITE_SETTINGS } from "@/lib/data/defaults";
 import { requireStaff } from "@/lib/auth/session";
+
+async function loadDemoStore() {
+  const { getDemoStore } = await import("@/lib/data/demo-store");
+  return getDemoStore();
+}
 import type {
   ActivityLogRecord,
   BannerRecord,
@@ -21,7 +26,7 @@ export async function getAdminDashboardData() {
   await requireStaff();
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     return {
       stats: {
         totalTours: store.tours.length,
@@ -44,15 +49,46 @@ export async function getAdminDashboardData() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) throw new Error("Supabase unavailable");
 
-  const [{ data: tours }, { data: requests }, { data: destinations }] = await Promise.all([
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+  const [
+    totalToursRes,
+    publishedToursRes,
+    draftToursRes,
+    totalRequestsRes,
+    newRequestsRes,
+    inProgressRequestsRes,
+    completedRequestsRes,
+    recentToursRes,
+    recentRequestsRes,
+    chartRequestsRes,
+    popularDestRes,
+  ] = await Promise.all([
+    supabase.from("tours").select("*", { count: "exact", head: true }),
+    supabase.from("tours").select("*", { count: "exact", head: true }).eq("status", "published"),
+    supabase.from("tours").select("*", { count: "exact", head: true }).eq("status", "draft"),
+    supabase.from("requests").select("*", { count: "exact", head: true }),
+    supabase.from("requests").select("*", { count: "exact", head: true }).eq("status", "new"),
+    supabase
+      .from("requests")
+      .select("*", { count: "exact", head: true })
+      .in("status", ["contacted", "in_progress", "offer_sent", "confirmed"]),
+    supabase.from("requests").select("*", { count: "exact", head: true }).eq("status", "completed"),
     supabase
       .from("tours")
       .select("id, slug, base_price, currency, status, created_at, tour_translations(locale, title)")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(5),
     supabase
       .from("requests")
       .select("id, reference_code, full_name, phone, company_name, status, created_at")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(6),
+    supabase
+      .from("requests")
+      .select("id, created_at")
+      .gte("created_at", sevenDaysAgo.toISOString()),
     supabase
       .from("destinations")
       .select("id, slug, country_code, destination_translations(locale, name)")
@@ -61,25 +97,20 @@ export async function getAdminDashboardData() {
       .limit(5),
   ]);
 
-  const tourList = (tours as TourRecord[] | null) ?? [];
-  const reqList = (requests as RequestRecord[] | null) ?? [];
-
   return {
     stats: {
-      totalTours: tourList.length,
-      publishedTours: tourList.filter((t) => t.status === "published").length,
-      draftTours: tourList.filter((t) => t.status === "draft").length,
-      totalRequests: reqList.length,
-      newRequests: reqList.filter((r) => r.status === "new").length,
-      inProgressRequests: reqList.filter((r) =>
-        ["contacted", "in_progress", "offer_sent", "confirmed"].includes(r.status)
-      ).length,
-      completedRequests: reqList.filter((r) => r.status === "completed").length,
+      totalTours: totalToursRes.count ?? 0,
+      publishedTours: publishedToursRes.count ?? 0,
+      draftTours: draftToursRes.count ?? 0,
+      totalRequests: totalRequestsRes.count ?? 0,
+      newRequests: newRequestsRes.count ?? 0,
+      inProgressRequests: inProgressRequestsRes.count ?? 0,
+      completedRequests: completedRequestsRes.count ?? 0,
     },
-    recentRequests: reqList.slice(0, 6),
-    recentTours: tourList.slice(0, 5),
-    popularDestinations: ((destinations as DestinationRecord[] | null) ?? []).slice(0, 5),
-    allRequestsForChart: reqList,
+    recentRequests: (recentRequestsRes.data as RequestRecord[] | null) ?? [],
+    recentTours: (recentToursRes.data as TourRecord[] | null) ?? [],
+    popularDestinations: (popularDestRes.data as DestinationRecord[] | null) ?? [],
+    allRequestsForChart: (chartRequestsRes.data as RequestRecord[] | null) ?? [],
   };
 }
 
@@ -87,7 +118,7 @@ export async function getAdminTours(): Promise<TourRecord[]> {
   await requireStaff(["admin", "content_manager", "manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     return store.tours.map((t) => ({
       ...t,
       destination: store.destinations.find((d) => d.id === t.destination_id) ?? null,
@@ -103,7 +134,8 @@ export async function getAdminTours(): Promise<TourRecord[]> {
     .select(
       "id, slug, destination_id, category_id, tour_type, travel_type, base_price, old_price, currency, price_type, days, nights, start_date, end_date, available_seats, status, is_featured, is_special_offer, sort_order, popularity_score, created_at, updated_at, tour_translations(locale, title, city), tour_images(id, url, is_main), destination:destinations(id, slug, destination_translations(locale, name)), category:categories(id, slug, category_translations(locale, name))"
     )
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(300);
 
   return (data as TourRecord[] | null) ?? [];
 }
@@ -112,7 +144,7 @@ export async function getAdminTourById(id: string): Promise<TourRecord | null> {
   await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    return getDemoStore().tours.find((t) => t.id === id) ?? null;
+    return (await loadDemoStore()).tours.find((t) => t.id === id) ?? null;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -131,7 +163,7 @@ export async function getAdminDestinations(): Promise<DestinationRecord[]> {
   await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    return getDemoStore().destinations;
+    return (await loadDemoStore()).destinations;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -149,7 +181,7 @@ export async function getAdminCategories(): Promise<CategoryRecord[]> {
   await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    return getDemoStore().categories;
+    return (await loadDemoStore()).categories;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -171,7 +203,7 @@ export async function getAdminRequests(): Promise<{
   await requireStaff(["admin", "manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     const notesByRequest: Record<string, RequestNoteRecord[]> = {};
     for (const note of store.requestNotes) {
       notesByRequest[note.request_id] = notesByRequest[note.request_id] ?? [];
@@ -191,11 +223,13 @@ export async function getAdminRequests(): Promise<{
     supabase
       .from("requests")
       .select("*, tour:tours(slug, tour_translations(locale, title))")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(500),
     supabase
       .from("request_notes")
       .select("*, author:users(full_name)")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(1500),
     supabase
       .from("users")
       .select("id, email, full_name, phone, is_active, created_at")
@@ -231,6 +265,10 @@ export async function getAdminRequests(): Promise<{
     };
   });
 
+  const managerNameById = new Map<string, string>(
+    managers.map((m) => [m.id, m.full_name])
+  );
+
   const normalizedReqs: RequestRecord[] = ((reqs as unknown[]) ?? []).map((r: unknown) => {
     const row = r as RequestRecord & {
       tour?: { slug?: string; tour_translations?: { locale: string; title: string }[] } | null;
@@ -239,12 +277,11 @@ export async function getAdminRequests(): Promise<{
       row.tour?.tour_translations?.find((t) => t.locale === "ru")?.title ??
       row.tour?.tour_translations?.[0]?.title ??
       null;
-    const assigned = managers.find((m) => m.id === row.assigned_to);
     return {
       ...row,
       tour_title: tourTitle,
       tour_slug: row.tour?.slug ?? null,
-      assigned_to_name: assigned?.full_name ?? null,
+      assigned_to_name: row.assigned_to ? (managerNameById.get(row.assigned_to) ?? null) : null,
     };
   });
 
@@ -258,7 +295,7 @@ export async function getAdminCustomers(): Promise<{
   await requireStaff(["admin", "manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     const requestCounts: Record<string, number> = {};
     for (const r of store.requests) {
       if (r.customer_id) {
@@ -272,8 +309,16 @@ export async function getAdminCustomers(): Promise<{
   if (!supabase) return { customers: [], requestCounts: {} };
 
   const [{ data: customers }, { data: reqs }] = await Promise.all([
-    supabase.from("customers").select("*").order("updated_at", { ascending: false }),
-    supabase.from("requests").select("customer_id"),
+    supabase
+      .from("customers")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(500),
+    supabase
+      .from("requests")
+      .select("customer_id")
+      .not("customer_id", "is", null)
+      .limit(2000),
   ]);
 
   const requestCounts: Record<string, number> = {};
@@ -293,7 +338,7 @@ export async function getAdminReviews(): Promise<ReviewRecord[]> {
   await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    return getDemoStore().reviews;
+    return (await loadDemoStore()).reviews;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -302,7 +347,8 @@ export async function getAdminReviews(): Promise<ReviewRecord[]> {
   const { data } = await supabase
     .from("reviews")
     .select("*, reviews_translations(*)")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(200);
 
   return (data as ReviewRecord[] | null) ?? [];
 }
@@ -315,7 +361,7 @@ export async function getAdminContentData(): Promise<{
   await requireStaff(["admin", "content_manager"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     return {
       banner: store.banner,
       settings: store.settings,
@@ -325,8 +371,7 @@ export async function getAdminContentData(): Promise<{
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    const store = getDemoStore();
-    return { banner: store.banner, settings: store.settings, aboutPage: null };
+    return { banner: DEFAULT_HERO_BANNER, settings: DEFAULT_SITE_SETTINGS, aboutPage: null };
   }
 
   const [{ data: banner }, { data: settingsRows }, { data: aboutPage }] = await Promise.all([
@@ -335,15 +380,14 @@ export async function getAdminContentData(): Promise<{
     supabase.from("pages").select("*, page_translations(*)").eq("slug", "about").maybeSingle(),
   ]);
 
-  const store = getDemoStore();
   const mapped: Record<string, unknown> = {};
   for (const r of settingsRows ?? []) mapped[r.key] = r.value;
 
   return {
-    banner: (banner as BannerRecord | null) ?? store.banner,
+    banner: (banner as BannerRecord | null) ?? DEFAULT_HERO_BANNER,
     settings: {
-      brand: (mapped.brand as SiteSettingsMap["brand"]) ?? store.settings.brand,
-      contacts: (mapped.contacts as SiteSettingsMap["contacts"]) ?? store.settings.contacts,
+      brand: (mapped.brand as SiteSettingsMap["brand"]) ?? DEFAULT_SITE_SETTINGS.brand,
+      contacts: (mapped.contacts as SiteSettingsMap["contacts"]) ?? DEFAULT_SITE_SETTINGS.contacts,
     },
     aboutPage: (aboutPage as PageRecord | null) ?? null,
   };
@@ -356,7 +400,7 @@ export async function getAdminUsersAndLogs(): Promise<{
   await requireStaff(["admin"]);
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     return { users: store.staffUsers, logs: store.activityLogs };
   }
 

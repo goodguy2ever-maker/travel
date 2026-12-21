@@ -1,11 +1,16 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoStore } from "@/lib/data/demo-store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+
+async function loadDemoStore() {
+  const { getDemoStore } = await import("@/lib/data/demo-store");
+  return getDemoStore();
+}
 import { b2bRequestSchema, b2cRequestSchema } from "@/lib/validation/schemas";
 import { normalizePhone } from "@/lib/utils";
 import type { RequestRecord } from "@/types/database";
@@ -80,7 +85,7 @@ export async function submitB2CRequestAction(rawInput: unknown): Promise<SubmitR
 
   // Fallback local store mode when Supabase env vars are not yet configured
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     let tourTitle: string | null = null;
     let tourSlug: string | null = null;
 
@@ -189,6 +194,9 @@ export async function submitB2CRequestAction(rawInput: unknown): Promise<SubmitR
     return { ok: false, error: error.message };
   }
 
+  revalidatePath("/admin");
+  revalidatePath("/admin/requests");
+  revalidatePath("/admin/customers");
   return { ok: true, referenceCode: inserted.reference_code };
 }
 
@@ -213,7 +221,7 @@ export async function submitB2BRequestAction(rawInput: unknown): Promise<SubmitR
   }
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     const normPhone = normalizePhone(data.phone);
     let customer = store.customers.find((c) => c.phone_normalized === normPhone);
     const now = new Date().toISOString();
@@ -289,5 +297,8 @@ export async function submitB2BRequestAction(rawInput: unknown): Promise<SubmitR
     return { ok: false, error: error.message };
   }
 
+  revalidatePath("/admin");
+  revalidatePath("/admin/requests");
+  revalidatePath("/admin/customers");
   return { ok: true, referenceCode: inserted.reference_code };
 }

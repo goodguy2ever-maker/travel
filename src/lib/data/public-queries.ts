@@ -2,8 +2,13 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoStore, DEMO_SETTINGS } from "./demo-store";
+import { DEFAULT_HERO_BANNER, DEFAULT_SITE_SETTINGS } from "./defaults";
 import { pickTranslation } from "@/lib/i18n/config";
+
+async function loadDemoStore() {
+  const { getDemoStore } = await import("./demo-store");
+  return getDemoStore();
+}
 import type {
   BannerRecord,
   CategoryRecord,
@@ -32,10 +37,10 @@ export interface TourCatalogFilters {
 const fetchCachedSiteSettings = unstable_cache(
   async (): Promise<SiteSettingsMap> => {
     const supabase = createPublicSupabaseClient();
-    if (!supabase) return DEMO_SETTINGS;
+    if (!supabase) return DEFAULT_SITE_SETTINGS;
 
     const { data } = await supabase.from("site_settings").select("key, value");
-    if (!data || data.length === 0) return DEMO_SETTINGS;
+    if (!data || data.length === 0) return DEFAULT_SITE_SETTINGS;
 
     const mapped: Record<string, unknown> = {};
     for (const row of data) {
@@ -43,8 +48,8 @@ const fetchCachedSiteSettings = unstable_cache(
     }
 
     return {
-      brand: (mapped.brand as SiteSettingsMap["brand"]) ?? DEMO_SETTINGS.brand,
-      contacts: (mapped.contacts as SiteSettingsMap["contacts"]) ?? DEMO_SETTINGS.contacts,
+      brand: (mapped.brand as SiteSettingsMap["brand"]) ?? DEFAULT_SITE_SETTINGS.brand,
+      contacts: (mapped.contacts as SiteSettingsMap["contacts"]) ?? DEFAULT_SITE_SETTINGS.contacts,
     };
   },
   ["public-site-settings"],
@@ -53,7 +58,7 @@ const fetchCachedSiteSettings = unstable_cache(
 
 export const getSiteSettings = cache(async (): Promise<SiteSettingsMap> => {
   if (!isSupabaseConfigured()) {
-    return getDemoStore().settings;
+    return (await loadDemoStore()).settings;
   }
   return fetchCachedSiteSettings();
 });
@@ -79,15 +84,15 @@ const fetchCachedHeroBanner = unstable_cache(
 
 export const getHeroBanner = cache(async (): Promise<BannerRecord> => {
   if (!isSupabaseConfigured()) {
-    return getDemoStore().banner;
+    return (await loadDemoStore()).banner;
   }
-  return (await fetchCachedHeroBanner()) ?? getDemoStore().banner;
+  return (await fetchCachedHeroBanner()) ?? DEFAULT_HERO_BANNER;
 });
 
 const fetchCachedCategories = unstable_cache(
   async (): Promise<CategoryRecord[]> => {
     const supabase = createPublicSupabaseClient();
-    if (!supabase) return getDemoStore().categories;
+    if (!supabase) return [];
 
     const { data } = await supabase
       .from("categories")
@@ -103,7 +108,7 @@ const fetchCachedCategories = unstable_cache(
 
 export const getCategories = cache(async (): Promise<CategoryRecord[]> => {
   if (!isSupabaseConfigured()) {
-    return getDemoStore().categories.filter((c) => c.is_active);
+    return (await loadDemoStore()).categories.filter((c) => c.is_active);
   }
   return fetchCachedCategories();
 });
@@ -141,7 +146,7 @@ const fetchCachedDestinations = unstable_cache(
 export const getDestinations = cache(
   async (): Promise<(DestinationRecord & { tours_count: number })[]> => {
     if (!isSupabaseConfigured()) {
-      const store = getDemoStore();
+      const store = await loadDemoStore();
       const publishedTours = store.tours.filter((t) => t.status === "published");
       return store.destinations
         .filter((d) => d.is_published)
@@ -177,7 +182,7 @@ const fetchCachedDestinationBySlug = unstable_cache(
 export const getDestinationBySlug = cache(async (slug: string): Promise<DestinationRecord | null> => {
   if (!isSupabaseConfigured()) {
     return (
-      getDemoStore().destinations.find((d) => d.slug === slug && d.is_published) ?? null
+      (await loadDemoStore()).destinations.find((d) => d.slug === slug && d.is_published) ?? null
     );
   }
   return fetchCachedDestinationBySlug(slug);
@@ -192,12 +197,15 @@ const fetchCachedPublishedTours = unstable_cache(
       .from("tours")
       .select(
         `
-        *,
-        tour_translations(*),
-        tour_images(*),
-        tour_departures(*),
-        destination:destinations(*, destination_translations(*)),
-        category:categories(*, category_translations(*))
+        id, slug, destination_id, category_id, tour_type, travel_type,
+        base_price, old_price, currency, price_type, days, nights,
+        start_date, end_date, available_seats, min_group_size, max_group_size,
+        guaranteed_departures, status, is_featured, is_special_offer,
+        sort_order, popularity_score, created_at, updated_at,
+        tour_translations(locale, title, short_description, city, seo_title, seo_description),
+        tour_images(id, url, is_main, sort_order, alt_ru, alt_uz, alt_en),
+        destination:destinations(id, slug, country_code, destination_translations(locale, name)),
+        category:categories(id, slug, icon, category_translations(locale, name))
       `
       )
       .eq("status", "published")
@@ -213,7 +221,7 @@ export async function getPublishedTours(filters: TourCatalogFilters): Promise<To
   let tours: TourRecord[] = [];
 
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     tours = store.tours
       .filter((t) => t.status === "published")
       .map((t) => ({
@@ -306,7 +314,7 @@ const fetchCachedTourBySlug = unstable_cache(
 
 export const getTourBySlug = cache(async (slug: string): Promise<TourRecord | null> => {
   if (!isSupabaseConfigured()) {
-    const store = getDemoStore();
+    const store = await loadDemoStore();
     const found = store.tours.find((t) => t.slug === slug && t.status === "published");
     if (!found) return null;
     return {
@@ -349,7 +357,7 @@ const fetchCachedReviews = unstable_cache(
 
 export const getPublishedReviews = cache(async (): Promise<ReviewRecord[]> => {
   if (!isSupabaseConfigured()) {
-    return getDemoStore().reviews.filter((r) => r.status === "published");
+    return (await loadDemoStore()).reviews.filter((r) => r.status === "published");
   }
   return fetchCachedReviews();
 });
@@ -374,7 +382,7 @@ const fetchCachedPageBySlug = unstable_cache(
 
 export const getPageBySlug = cache(async (slug: string): Promise<PageRecord | null> => {
   if (!isSupabaseConfigured()) {
-    return getDemoStore().pages.find((p) => p.slug === slug && p.is_published) ?? null;
+    return (await loadDemoStore()).pages.find((p) => p.slug === slug && p.is_published) ?? null;
   }
   return fetchCachedPageBySlug(slug);
 });
