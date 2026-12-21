@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { getCurrentStaff } from "@/lib/auth/session";
+import { canExportCrmData, getCurrentStaff } from "@/lib/auth/session";
 import { getAdminRequests } from "@/lib/data/admin-queries";
 import { escapeCsvCell } from "@/lib/utils";
 
 export async function GET() {
   const staff = await getCurrentStaff();
-  if (!staff || !["admin", "manager"].includes(staff.role)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!staff || !canExportCrmData(staff)) {
+    return NextResponse.json(
+      { error: "Forbidden: CRM CSV export is restricted to authorized directors." },
+      { status: 403 }
+    );
   }
 
   const { requests } = await getAdminRequests();

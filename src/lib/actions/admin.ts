@@ -13,6 +13,8 @@ import { checkRateLimit, validateImageUpload } from "@/lib/security/rate-limit";
 import { slugify } from "@/lib/utils";
 import type {
   AppRole,
+  BranchCode,
+  CrmRole,
   Locale,
   RequestStatus,
   ReviewStatus,
@@ -1069,6 +1071,10 @@ export async function createStaffUserAction(input: {
   email: string;
   password: string;
   role: AppRole;
+  crm_enabled?: boolean;
+  crm_role?: CrmRole;
+  branch_code?: BranchCode;
+  can_export_crm?: boolean;
 }) {
   const staff = await requireStaff(["admin"]);
   const parsed = staffCreateSchema.safeParse(input);
@@ -1080,6 +1086,20 @@ export async function createStaffUserAction(input: {
   }
 
   const data = parsed.data;
+  const crmEnabled =
+    typeof input.crm_enabled === "boolean"
+      ? input.crm_enabled
+      : data.role !== "content_manager";
+  const crmRole: CrmRole =
+    input.crm_role ??
+    (data.role === "admin"
+      ? "director"
+      : data.role === "manager" && crmEnabled
+        ? "manager"
+        : "none");
+  const branchCode: BranchCode = input.branch_code ?? (data.role === "admin" ? "all" : "tashkent");
+  const canExportCrm =
+    typeof input.can_export_crm === "boolean" ? input.can_export_crm : data.role === "admin";
 
   if (!isSupabaseConfigured()) {
     const store = (await loadDemoStore());
@@ -1093,12 +1113,19 @@ export async function createStaffUserAction(input: {
       full_name: data.full_name,
       phone: null,
       role: data.role,
+      crm_enabled: crmEnabled,
+      crm_role: crmRole,
+      branch_code: branchCode,
+      can_export_crm: canExportCrm,
       is_active: true,
       created_at: new Date().toISOString(),
     });
     await recordActivity(staff.userId, staff.fullName, "create_staff_user", "user", id, {
       email: data.email,
       role: data.role,
+      crmEnabled,
+      crmRole,
+      branchCode,
     });
     revalidatePath("/admin/users");
     return { ok: true as const };
@@ -1125,22 +1152,36 @@ export async function createStaffUserAction(input: {
   }
 
   const userId = createdAuth.user.id;
-  const [{ error: profileErr }, { error: roleErr }] = await Promise.all([
-    adminClient.from("users").upsert({
+  let { error: profileErr } = await adminClient.from("users").upsert({
+    id: userId,
+    email: data.email,
+    full_name: data.full_name,
+    is_active: true,
+    crm_enabled: crmEnabled,
+    crm_role: crmRole,
+    branch_code: branchCode,
+    can_export_crm: canExportCrm,
+  });
+
+  // Fallback before CRM migration runs
+  if (profileErr) {
+    const legacyProfile = await adminClient.from("users").upsert({
       id: userId,
       email: data.email,
       full_name: data.full_name,
       is_active: true,
-    }),
-    adminClient.from("user_roles").upsert(
-      {
-        user_id: userId,
-        role: data.role,
-        assigned_by: staff.userId,
-      },
-      { onConflict: "user_id" }
-    ),
-  ]);
+    });
+    profileErr = legacyProfile.error;
+  }
+
+  const { error: roleErr } = await adminClient.from("user_roles").upsert(
+    {
+      user_id: userId,
+      role: data.role,
+      assigned_by: staff.userId,
+    },
+    { onConflict: "user_id" }
+  );
 
   if (profileErr || roleErr) {
     return { ok: false as const, error: profileErr?.message ?? roleErr?.message ?? "RBAC setup failed" };
@@ -1149,12 +1190,24 @@ export async function createStaffUserAction(input: {
   await recordActivity(staff.userId, staff.fullName, "create_staff_user", "user", userId, {
     email: data.email,
     role: data.role,
+    crmEnabled,
+    branchCode,
   });
   revalidatePath("/admin/users");
   return { ok: true as const };
 }
 
-export async function updateStaffUserAction(userId: string, role: AppRole, isActive: boolean) {
+export async function updateStaffUserAction(
+  userId: string,
+  role: AppRole,
+  isActive: boolean,
+  crmOptions?: {
+    crm_enabled: boolean;
+    crm_role: CrmRole;
+    branch_code: BranchCode;
+    can_export_crm: boolean;
+  }
+) {
   const staff = await requireStaff(["admin"]);
 
   if (!isSupabaseConfigured()) {
@@ -1162,7 +1215,17 @@ export async function updateStaffUserAction(userId: string, role: AppRole, isAct
     if (!user) return { ok: false as const, error: "User not found" };
     user.role = role;
     user.is_active = isActive;
-    await recordActivity(staff.userId, staff.fullName, "update_staff_role", "user", userId, { role, isActive });
+    if (crmOptions) {
+      user.crm_enabled = crmOptions.crm_enabled;
+      user.crm_role = crmOptions.crm_role;
+      user.branch_code = crmOptions.branch_code;
+      user.can_export_crm = crmOptions.can_export_crm;
+    }
+    await recordActivity(staff.userId, staff.fullName, "update_staff_role", "user", userId, {
+      role,
+      isActive,
+      crmOptions,
+    });
     revalidatePath("/admin/users");
     return { ok: true as const };
   }
@@ -1170,12 +1233,32 @@ export async function updateStaffUserAction(userId: string, role: AppRole, isAct
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { ok: false as const, error: "Supabase unavailable" };
 
-  await Promise.all([
-    supabase.from("users").update({ is_active: isActive }).eq("id", userId),
+  const userPatch: Record<string, unknown> = { is_active: isActive };
+  if (crmOptions) {
+    userPatch.crm_enabled = crmOptions.crm_enabled;
+    userPatch.crm_role = crmOptions.crm_role;
+    userPatch.branch_code = crmOptions.branch_code;
+    userPatch.can_export_crm = crmOptions.can_export_crm;
+  }
+
+  const [userRes, roleRes] = await Promise.all([
+    supabase.from("users").update(userPatch).eq("id", userId),
     supabase.from("user_roles").upsert({ user_id: userId, role, assigned_by: staff.userId }, { onConflict: "user_id" }),
   ]);
 
-  await recordActivity(staff.userId, staff.fullName, "update_staff_role", "user", userId, { role, isActive });
+  if (userRes.error && crmOptions) {
+    // Fallback if CRM columns are not yet migrated
+    await supabase.from("users").update({ is_active: isActive }).eq("id", userId);
+  }
+  if (roleRes.error) {
+    return { ok: false as const, error: roleRes.error.message };
+  }
+
+  await recordActivity(staff.userId, staff.fullName, "update_staff_role", "user", userId, {
+    role,
+    isActive,
+    ...(crmOptions ?? {}),
+  });
   revalidatePath("/admin/users");
   return { ok: true as const };
 }

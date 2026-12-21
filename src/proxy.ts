@@ -32,8 +32,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Admin routes: enforce noindex, security headers & staff auth guard
-  if (pathname.startsWith("/admin")) {
+  // Admin & CRM routes: enforce noindex, security headers & staff auth guard
+  if (pathname.startsWith("/admin") || pathname.startsWith("/crm")) {
     const applyAdminHeaders = (res: NextResponse) => {
       res.headers.set("X-Robots-Tag", "noindex, nofollow");
       res.headers.set("X-Frame-Options", "DENY");
@@ -48,12 +48,19 @@ export async function proxy(request: NextRequest) {
       return response;
     }
 
+    const buildLoginRedirect = () => {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/admin/login";
+      if (pathname.startsWith("/crm")) {
+        loginUrl.searchParams.set("next", pathname);
+      }
+      return NextResponse.redirect(loginUrl);
+    };
+
     if (!isSupabaseConfigured()) {
       const demoRole = request.cookies.get(DEMO_ADMIN_COOKIE)?.value;
       if (!demoRole || !["admin", "manager", "content_manager"].includes(demoRole)) {
-        const loginUrl = request.nextUrl.clone();
-        loginUrl.pathname = "/admin/login";
-        return NextResponse.redirect(loginUrl);
+        return buildLoginRedirect();
       }
       return response;
     }
@@ -82,9 +89,7 @@ export async function proxy(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = "/admin/login";
-      return NextResponse.redirect(loginUrl);
+      return buildLoginRedirect();
     }
 
     return response;

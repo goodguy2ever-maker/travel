@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock, FileText, Globe2, Inbox, MapPin, Package } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, Compass, FileText, Globe2, Inbox, MapPin, Package } from "lucide-react";
 import { getAdminDashboardData } from "@/lib/data/admin-queries";
 import { pickTranslation } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -195,6 +195,115 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Visitor Geography & Traffic Analytics */}
+      <section className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-semibold text-[#101D2C]">
+              География посетителей сайта (30 дней)
+            </h2>
+            <p className="text-xs text-[#222831]/65">
+              Страны, регионы/города, языки и устройства без сбора персональных данных.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-xs tabular-nums">
+            <span className="rounded-full bg-[#F8F7F3] px-3 py-1 font-semibold text-[#101D2C] border border-[#101D2C]/10">
+              Визитов: {data.geoAnalytics.totalVisits30d}
+            </span>
+            <span className="rounded-full bg-[#F8F7F3] px-3 py-1 text-[#222831]/75 border border-[#101D2C]/10">
+              ПК: {data.geoAnalytics.byDevice.desktop} • Моб: {data.geoAnalytics.byDevice.mobile}
+            </span>
+          </div>
+        </div>
+
+        {data.geoAnalytics.migrationPending ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            Для активации гео-аналитики выполните миграцию{" "}
+            <code className="font-mono font-semibold">
+              supabase/migrations/202612210001_crm_and_visitor_analytics.sql
+            </code>{" "}
+            в Supabase SQL Editor.
+          </div>
+        ) : data.geoAnalytics.totalVisits30d === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#101D2C]/15 bg-[#F8F7F3]/50 p-6 text-center text-xs text-[#222831]/65 flex flex-col items-center gap-2">
+            <Compass className="h-5 w-5 text-[#C6A66B]" />
+            <span>Пока нет зафиксированных визитов. Данные появятся автоматически при посещении публичных страниц сайта.</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-5 space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#222831]/60">
+                Топ стран
+              </h3>
+              <div className="space-y-2.5">
+                {data.geoAnalytics.topCountries.map((c) => {
+                  const pct = Math.max(
+                    6,
+                    Math.round((c.count / data.geoAnalytics.totalVisits30d) * 100)
+                  );
+                  return (
+                    <div key={c.code} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#101D2C]">
+                          {c.name}{" "}
+                          <span className="font-mono text-[#222831]/55">({c.code})</span>
+                        </span>
+                        <span className="font-semibold tabular-nums text-[#2D7A4F]">
+                          {c.count}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#F8F7F3]">
+                        <div
+                          className="h-1.5 rounded-full bg-[#101D2C]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#222831]/60">
+                Регионы и города
+              </h3>
+              <div className="divide-y divide-[#101D2C]/8">
+                {data.geoAnalytics.topRegions.map((r) => (
+                  <div
+                    key={`${r.countryCode}-${r.label}`}
+                    className="flex items-center justify-between py-2 text-xs"
+                  >
+                    <span className="text-[#101D2C] font-medium truncate pr-2">
+                      {r.label}{" "}
+                      <span className="text-[#222831]/50">• {r.countryCode}</span>
+                    </span>
+                    <span className="font-semibold tabular-nums text-[#101D2C]">{r.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-3 space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#222831]/60">
+                Языки (RU / UZ / EN)
+              </h3>
+              <div className="space-y-2">
+                {data.geoAnalytics.byLocale.map((loc) => (
+                  <div
+                    key={loc.locale}
+                    className="flex items-center justify-between rounded-xl border border-[#101D2C]/10 bg-[#F8F7F3] px-3.5 py-2.5 text-xs"
+                  >
+                    <span className="font-bold text-[#101D2C]">{loc.locale}</span>
+                    <span className="font-semibold tabular-nums text-[#9c7d44]">{loc.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

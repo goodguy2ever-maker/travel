@@ -6,6 +6,7 @@ import { getSiteSettings } from "@/lib/data/public-queries";
 import { getSiteUrl } from "@/lib/utils";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { SiteFooter } from "@/components/public/SiteFooter";
+import { VisitTracker } from "@/components/public/VisitTracker";
 import { buildTravelAgencyJsonLd, safeJsonLd } from "@/lib/seo/structured-data";
 import type { Locale } from "@/types/database";
 
@@ -77,6 +78,7 @@ export default async function LocaleLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(orgJsonLd) }}
       />
+      <VisitTracker locale={typedLocale} />
       <SiteHeader locale={typedLocale} dict={dict} settings={settings} />
       <main className="flex-1">{children}</main>
       <SiteFooter locale={typedLocale} dict={dict} settings={settings} />

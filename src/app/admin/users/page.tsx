@@ -6,6 +6,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
   await requireStaff(["admin"]);
-  const { users, logs } = await getAdminUsersAndLogs();
-  return <UsersManagerClient users={users} logs={logs} />;
+  const { users, logs, crmMigrationPending } = await getAdminUsersAndLogs();
+  return (
+    <UsersManagerClient
+      users={users}
+      logs={logs}
+      crmMigrationPending={crmMigrationPending}
+    />
+  );
 }

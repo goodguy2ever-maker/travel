@@ -9,8 +9,11 @@ async function loadDemoStore() {
 }
 import type {
   ActivityLogRecord,
+  AppRole,
   BannerRecord,
+  BranchCode,
   CategoryRecord,
+  CrmRole,
   CustomerRecord,
   DestinationRecord,
   PageRecord,
@@ -20,7 +23,65 @@ import type {
   SiteSettingsMap,
   StaffUserRecord,
   TourRecord,
+  VisitorEventRecord,
 } from "@/types/database";
+
+export interface GeoAnalyticsSummary {
+  migrationPending: boolean;
+  totalVisits30d: number;
+  topCountries: { code: string; name: string; count: number }[];
+  topRegions: { label: string; countryCode: string; count: number }[];
+  byLocale: { locale: string; count: number }[];
+  byDevice: { desktop: number; mobile: number };
+}
+
+function aggregateGeoEvents(
+  events: VisitorEventRecord[],
+  migrationPending: boolean
+): GeoAnalyticsSummary {
+  const countryMap = new Map<string, { code: string; name: string; count: number }>();
+  const regionMap = new Map<string, { label: string; countryCode: string; count: number }>();
+  const localeMap = new Map<string, number>();
+  let desktop = 0;
+  let mobile = 0;
+
+  for (const ev of events) {
+    const code = ev.country_code || "UNKNOWN";
+    const cName = ev.country_name || code;
+    const prevC = countryMap.get(code);
+    countryMap.set(code, { code, name: cName, count: (prevC?.count ?? 0) + 1 });
+
+    const regionLabel = [ev.city, ev.region].filter(Boolean).join(", ") || cName;
+    const regKey = `${code}:${regionLabel}`;
+    const prevR = regionMap.get(regKey);
+    regionMap.set(regKey, {
+      label: regionLabel,
+      countryCode: code,
+      count: (prevR?.count ?? 0) + 1,
+    });
+
+    if (ev.locale) {
+      localeMap.set(ev.locale.toUpperCase(), (localeMap.get(ev.locale.toUpperCase()) ?? 0) + 1);
+    }
+    if (ev.device_type === "mobile") mobile += 1;
+    else desktop += 1;
+  }
+
+  return {
+    migrationPending,
+    totalVisits30d: events.length,
+    topCountries: Array.from(countryMap.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6),
+    topRegions: Array.from(regionMap.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8),
+    byLocale: Array.from(localeMap.entries())
+      .map(([locale, count]) => ({ locale, count }))
+      .sort((a, b) => b.count - a.count),
+    byDevice: { desktop, mobile },
+  };
+}
 
 export async function getAdminDashboardData() {
   await requireStaff();
@@ -43,6 +104,7 @@ export async function getAdminDashboardData() {
       recentTours: store.tours.slice(0, 5),
       popularDestinations: store.destinations.filter((d) => d.is_popular).slice(0, 5),
       allRequestsForChart: store.requests,
+      geoAnalytics: aggregateGeoEvents([], false),
     };
   }
 
@@ -51,6 +113,8 @@ export async function getAdminDashboardData() {
 
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
   const [
     totalToursRes,
@@ -64,6 +128,7 @@ export async function getAdminDashboardData() {
     recentRequestsRes,
     chartRequestsRes,
     popularDestRes,
+    visitorEventsRes,
   ] = await Promise.all([
     supabase.from("tours").select("*", { count: "exact", head: true }),
     supabase.from("tours").select("*", { count: "exact", head: true }).eq("status", "published"),
@@ -95,7 +160,16 @@ export async function getAdminDashboardData() {
       .eq("is_popular", true)
       .order("sort_order", { ascending: true })
       .limit(5),
+    supabase
+      .from("visitor_events")
+      .select("id, country_code, country_name, region, city, locale, path, device_type, referrer_host, created_at")
+      .gte("created_at", thirtyDaysAgo.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(2000),
   ]);
+
+  const visitorEvents = (visitorEventsRes.data as VisitorEventRecord[] | null) ?? [];
+  const geoMigrationPending = Boolean(visitorEventsRes.error);
 
   return {
     stats: {
@@ -111,6 +185,7 @@ export async function getAdminDashboardData() {
     recentTours: (recentToursRes.data as TourRecord[] | null) ?? [],
     popularDestinations: (popularDestRes.data as DestinationRecord[] | null) ?? [],
     allRequestsForChart: (chartRequestsRes.data as RequestRecord[] | null) ?? [],
+    geoAnalytics: aggregateGeoEvents(visitorEvents, geoMigrationPending),
   };
 }
 
@@ -396,21 +471,24 @@ export async function getAdminContentData(): Promise<{
 export async function getAdminUsersAndLogs(): Promise<{
   users: StaffUserRecord[];
   logs: ActivityLogRecord[];
+  crmMigrationPending: boolean;
 }> {
   await requireStaff(["admin"]);
 
   if (!isSupabaseConfigured()) {
     const store = await loadDemoStore();
-    return { users: store.staffUsers, logs: store.activityLogs };
+    return { users: store.staffUsers, logs: store.activityLogs, crmMigrationPending: false };
   }
 
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return { users: [], logs: [] };
+  if (!supabase) return { users: [], logs: [], crmMigrationPending: false };
 
-  const [{ data: users }, { data: userRoles }, { data: logs }] = await Promise.all([
+  const [extUsersRes, userRolesRes, logsRes] = await Promise.all([
     supabase
       .from("users")
-      .select("id, email, full_name, phone, is_active, created_at")
+      .select(
+        "id, email, full_name, phone, is_active, crm_enabled, crm_role, branch_code, can_export_crm, created_at"
+      )
       .order("created_at", { ascending: false }),
     supabase.from("user_roles").select("user_id, role"),
     supabase
@@ -420,26 +498,52 @@ export async function getAdminUsersAndLogs(): Promise<{
       .limit(50),
   ]);
 
-  const roleByUserId = new Map<string, StaffUserRecord["role"]>();
-  for (const r of (userRoles as { user_id: string; role: StaffUserRecord["role"] }[] | null) ?? []) {
+  let crmMigrationPending = false;
+  let usersData = extUsersRes.data as unknown[] | null;
+
+  if (extUsersRes.error) {
+    crmMigrationPending = true;
+    const legacyRes = await supabase
+      .from("users")
+      .select("id, email, full_name, phone, is_active, created_at")
+      .order("created_at", { ascending: false });
+    usersData = legacyRes.data as unknown[] | null;
+  }
+
+  const roleByUserId = new Map<string, AppRole>();
+  for (const r of (userRolesRes.data as { user_id: string; role: AppRole }[] | null) ?? []) {
     roleByUserId.set(r.user_id, r.role);
   }
 
-  const mappedUsers: StaffUserRecord[] = ((users as unknown[]) ?? []).map((u: unknown) => {
+  const mappedUsers: StaffUserRecord[] = (usersData ?? []).map((u: unknown) => {
     const row = u as Record<string, unknown>;
     const id = String(row.id);
+    const role = roleByUserId.get(id) ?? null;
+    const defaultCrmEnabled = role === "admin" || role === "manager";
+    const defaultCrmRole: CrmRole =
+      role === "admin" ? "director" : role === "manager" ? "manager" : "none";
     return {
       id,
       email: String(row.email),
       full_name: String(row.full_name),
       phone: (row.phone as string | null) ?? null,
       is_active: Boolean(row.is_active),
-      role: roleByUserId.get(id) ?? null,
+      role,
+      crm_enabled:
+        typeof row.crm_enabled === "boolean" ? row.crm_enabled : defaultCrmEnabled,
+      crm_role: (row.crm_role as CrmRole | undefined) ?? defaultCrmRole,
+      branch_code:
+        (row.branch_code as BranchCode | undefined) ??
+        (role === "admin" ? "all" : "tashkent"),
+      can_export_crm:
+        typeof row.can_export_crm === "boolean"
+          ? row.can_export_crm
+          : role === "admin",
       created_at: String(row.created_at),
     };
   });
 
-  const mappedLogs: ActivityLogRecord[] = ((logs as unknown[]) ?? []).map((l: unknown) => {
+  const mappedLogs: ActivityLogRecord[] = ((logsRes.data as unknown[]) ?? []).map((l: unknown) => {
     const row = l as ActivityLogRecord & { actor?: { full_name?: string } };
     return {
       ...row,
@@ -447,5 +551,5 @@ export async function getAdminUsersAndLogs(): Promise<{
     };
   });
 
-  return { users: mappedUsers, logs: mappedLogs };
+  return { users: mappedUsers, logs: mappedLogs, crmMigrationPending };
 }

@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { logoutAdminAction } from "@/lib/actions/admin";
-import { canAccessSection, type StaffSession } from "@/lib/auth/rbac";
+import { canAccessCrm, canAccessSection, type StaffSession } from "@/lib/auth/rbac";
 import { Badge } from "@/components/ui/primitives";
 
 export function AdminShell({
@@ -129,6 +129,18 @@ export function AdminShell({
             </Link>
           );
         })}
+        {canAccessCrm(staff) && (
+          <div className="pt-3 mt-3 border-t border-white/10">
+            <Link
+              href="/crm"
+              onClick={() => setSidebarOpen(false)}
+              className="flex items-center justify-between rounded-xl bg-[#2D7A4F] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#23613e]"
+            >
+              <span>CRM Отдел продаж</span>
+              <ExternalLink className="h-4 w-4 shrink-0" />
+            </Link>
+          </div>
+        )}
       </nav>
 
       <div className="border-t border-white/10 p-4 space-y-3">

@@ -11,8 +11,10 @@ import type { AppRole } from "@/types/database";
 
 export function AdminLoginClient({
   supabaseConfigured,
+  nextPath,
 }: {
   supabaseConfigured: boolean;
+  nextPath?: string;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -31,8 +33,12 @@ export function AdminLoginClient({
         toast.error(res.error);
         return;
       }
-      toast.success("Welcome to Admin CMS");
-      router.push("/admin");
+      toast.success("Добро пожаловать в систему Dilrabo");
+      const target =
+        nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+          ? nextPath
+          : "/admin";
+      router.push(target);
       router.refresh();
     } finally {
       setLoading(false);

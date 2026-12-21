@@ -2,6 +2,28 @@ export type Locale = "ru" | "uz" | "en";
 
 export type AppRole = "admin" | "manager" | "content_manager";
 
+export type CrmRole = "director" | "branch_head" | "manager" | "none";
+
+export type BranchCode =
+  | "all"
+  | "fergana"
+  | "tashkent"
+  | "andijan"
+  | "namangan"
+  | "kokand"
+  | "jizzakh";
+
+export type LeadSource =
+  | "website_b2c"
+  | "website_b2b"
+  | "tourvisor"
+  | "telegram"
+  | "instagram"
+  | "phone"
+  | "walk_in";
+
+export type PaymentMethod = "ipak_yoli" | "cash" | "card" | "transfer" | "mixed";
+
 export type TourStatus = "draft" | "published" | "archived";
 
 export type PriceType = "per_person" | "per_package";
@@ -206,6 +228,33 @@ export interface RequestNoteRecord {
   created_at: string;
 }
 
+export interface DealTravelerRecord {
+  id: string;
+  request_id: string;
+  full_name_latin: string;
+  passport_number: string | null;
+  birth_date: string | null;
+  passport_expires_at: string | null;
+  nationality: string;
+  created_at: string;
+}
+
+export interface TourvisorOrderPayload {
+  operator?: string;
+  departure?: string;
+  country?: string;
+  region?: string;
+  hotel?: string;
+  flydate?: string;
+  nights?: string | number;
+  placement?: string;
+  meal?: string;
+  room?: string;
+  tour?: string;
+  operatorlink?: string;
+  fuelcharge?: string | number;
+}
+
 export interface RequestRecord {
   id: string;
   reference_code: string;
@@ -232,6 +281,20 @@ export interface RequestRecord {
   created_at: string;
   updated_at: string;
   request_notes?: RequestNoteRecord[];
+  // CRM Extensions (optional for pre-migration backward compatibility)
+  lead_source?: LeadSource;
+  branch_code?: BranchCode;
+  tourvisor_order_id?: string | null;
+  tourvisor_payload?: TourvisorOrderPayload | null;
+  sale_price?: number;
+  cost_price?: number;
+  paid_amount?: number;
+  currency?: string;
+  payment_method?: PaymentMethod | null;
+  departure_date?: string | null;
+  next_follow_up_at?: string | null;
+  contract_number?: string | null;
+  travelers?: DealTravelerRecord[];
 }
 
 export interface StaffUserRecord {
@@ -241,6 +304,23 @@ export interface StaffUserRecord {
   phone: string | null;
   is_active: boolean;
   role: AppRole | null;
+  crm_enabled?: boolean;
+  crm_role?: CrmRole;
+  branch_code?: BranchCode;
+  can_export_crm?: boolean;
+  created_at: string;
+}
+
+export interface VisitorEventRecord {
+  id: string;
+  country_code: string;
+  country_name: string | null;
+  region: string | null;
+  city: string | null;
+  locale: string | null;
+  path: string;
+  device_type: string;
+  referrer_host: string | null;
   created_at: string;
 }
 
