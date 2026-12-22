@@ -11,6 +11,8 @@ import { DEMO_ADMIN_COOKIE, requireStaff } from "@/lib/auth/session";
 import { requestStatusSchema, staffCreateSchema, tourUpsertSchema } from "@/lib/validation/schemas";
 import { checkRateLimit, validateImageUpload } from "@/lib/security/rate-limit";
 import { slugify } from "@/lib/utils";
+import { loadDemoStore } from "@/lib/data/demo-loader";
+import { recordActivity } from "@/lib/data/activity";
 import type {
   AppRole,
   BranchCode,
@@ -23,44 +25,6 @@ import type {
   TourStatus,
   TourTranslation,
 } from "@/types/database";
-
-async function loadDemoStore() {
-  const { getDemoStore } = await import("@/lib/data/demo-store");
-  return getDemoStore();
-}
-
-async function recordActivity(
-  actorId: string,
-  actorName: string,
-  action: string,
-  entityType: string,
-  entityId: string | null,
-  metadata: Record<string, unknown> = {}
-) {
-  if (!isSupabaseConfigured()) {
-    (await loadDemoStore()).activityLogs.unshift({
-      id: `log-${Date.now()}`,
-      actor_id: actorId,
-      actor_name: actorName,
-      action,
-      entity_type: entityType,
-      entity_id: entityId,
-      metadata,
-      created_at: new Date().toISOString(),
-    });
-    return;
-  }
-
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) return;
-  await supabase.from("activity_logs").insert({
-    actor_id: actorId,
-    action,
-    entity_type: entityType,
-    entity_id: entityId,
-    metadata,
-  });
-}
 
 const PUBLIC_LOCALES = ["ru", "uz", "en"] as const;
 

@@ -4,7 +4,6 @@ import {
   getSiteSettings,
 } from "@/lib/data/public-queries";
 import { pickTranslation } from "@/lib/i18n/config";
-import { formatTourSummaryLine } from "@/lib/seo/structured-data";
 import { getSiteUrl } from "@/lib/utils";
 
 export const revalidate = 3600;
@@ -52,7 +51,15 @@ export async function GET() {
     }),
     "",
     `## Published Tour Packages (${tours.length})`,
-    ...tours.slice(0, 60).map((tour) => formatTourSummaryLine(tour, siteUrl)),
+    ...tours.slice(0, 60).map((tour) => {
+      const en = pickTranslation(tour.tour_translations, "en");
+      const ru = pickTranslation(tour.tour_translations, "ru");
+      const destEn = pickTranslation(tour.destination?.destination_translations, "en");
+      const title = en?.title ?? ru?.title ?? tour.slug;
+      const dest = [destEn?.name, en?.city ?? ru?.city].filter(Boolean).join(" / ");
+      const priceText = tour.base_price > 0 ? `from ${tour.base_price} ${tour.currency}` : "price on request";
+      return `- ${title} (${dest || tour.tour_type}, ${tour.days}d/${tour.nights}n, ${priceText}): ${siteUrl}/ru/tours/${tour.slug} | ${siteUrl}/en/tours/${tour.slug}`;
+    }),
     "",
   ];
 

@@ -2,6 +2,7 @@ interface BucketEntry {
   timestamps: number[];
 }
 
+// ponytail: per-instance Map limiter (capped at 5000 keys); upgrade to Redis/KV if traffic outgrows Supabase RPC fallback
 const rateBuckets = new Map<string, BucketEntry>();
 
 export function checkRateLimit(

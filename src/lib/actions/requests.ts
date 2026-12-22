@@ -6,11 +6,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { checkRateLimit } from "@/lib/security/rate-limit";
-
-async function loadDemoStore() {
-  const { getDemoStore } = await import("@/lib/data/demo-store");
-  return getDemoStore();
-}
+import { loadDemoStore } from "@/lib/data/demo-loader";
 import { b2bRequestSchema, b2cRequestSchema } from "@/lib/validation/schemas";
 import { normalizePhone } from "@/lib/utils";
 import type { RequestRecord } from "@/types/database";

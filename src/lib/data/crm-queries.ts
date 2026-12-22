@@ -1,6 +1,9 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { requireCrmStaff, type StaffSession } from "@/lib/auth/session";
+import { loadDemoStore } from "@/lib/data/demo-loader";
+import { isPassportExpiringSoon } from "@/lib/utils";
+export { isPassportExpiringSoon };
 import type {
   BranchCode,
   CustomerRecord,
@@ -9,11 +12,6 @@ import type {
   RequestRecord,
   StaffUserRecord,
 } from "@/types/database";
-
-async function loadDemoStore() {
-  const { getDemoStore } = await import("@/lib/data/demo-store");
-  return getDemoStore();
-}
 
 export function canStaffViewDeal(staff: StaffSession, deal: RequestRecord): boolean {
   if (staff.role === "admin" || staff.crmRole === "director") return true;
@@ -26,19 +24,6 @@ export function canStaffViewDeal(staff: StaffSession, deal: RequestRecord): bool
     deal.assigned_to === staff.userId ||
     (!deal.assigned_to && deal.status === "new" && (!deal.branch_code || staff.branchCode === "all" || deal.branch_code === staff.branchCode))
   );
-}
-
-export function isPassportExpiringSoon(
-  passportExpiresAt?: string | null,
-  departureDate?: string | null
-): boolean {
-  if (!passportExpiresAt) return false;
-  const exp = new Date(passportExpiresAt);
-  if (Number.isNaN(exp.getTime())) return false;
-  const base = departureDate ? new Date(departureDate) : new Date();
-  if (Number.isNaN(base.getTime())) return false;
-  const diffDays = (exp.getTime() - base.getTime()) / (1000 * 60 * 60 * 24);
-  return diffDays < 180;
 }
 
 export async function getCrmWorkspaceData(): Promise<{

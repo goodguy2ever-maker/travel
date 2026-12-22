@@ -41,6 +41,17 @@ export function escapeCsvCell(value: string | number | null | undefined): string
   return str;
 }
 
+export function isPassportExpiringSoon(
+  passportExpiresAt?: string | null,
+  departureDate?: string | null
+): boolean {
+  if (!passportExpiresAt) return false;
+  const exp = new Date(passportExpiresAt);
+  const base = departureDate ? new Date(departureDate) : new Date();
+  if (Number.isNaN(exp.getTime()) || Number.isNaN(base.getTime())) return false;
+  return (exp.getTime() - base.getTime()) / (1000 * 60 * 60 * 24) < 180;
+}
+
 export function getSiteUrl(): string {
   const configured =
     process.env.NEXT_PUBLIC_SITE_URL ||

@@ -4,11 +4,7 @@ import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEFAULT_HERO_BANNER, DEFAULT_SITE_SETTINGS } from "./defaults";
 import { pickTranslation } from "@/lib/i18n/config";
-
-async function loadDemoStore() {
-  const { getDemoStore } = await import("./demo-store");
-  return getDemoStore();
-}
+import { loadDemoStore } from "@/lib/data/demo-loader";
 import type {
   BannerRecord,
   CategoryRecord,

@@ -227,16 +227,3 @@ export function buildFaqJsonLd(
     })),
   };
 }
-
-export function formatTourSummaryLine(tour: TourRecord, siteUrl: string): string {
-  const en = pickTranslation(tour.tour_translations, "en");
-  const ru = pickTranslation(tour.tour_translations, "ru");
-  const destEn = pickTranslation(tour.destination?.destination_translations, "en");
-  const title = en?.title ?? ru?.title ?? tour.slug;
-  const dest = [destEn?.name, en?.city ?? ru?.city].filter(Boolean).join(" / ");
-  const priceText =
-    tour.base_price > 0
-      ? `from ${tour.base_price} ${tour.currency}`
-      : "price on request";
-  return `- ${title} (${dest || tour.tour_type}, ${tour.days}d/${tour.nights}n, ${priceText}): ${siteUrl}/ru/tours/${tour.slug} | ${siteUrl}/en/tours/${tour.slug}`;
-}

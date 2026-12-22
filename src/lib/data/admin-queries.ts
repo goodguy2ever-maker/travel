@@ -2,11 +2,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEFAULT_HERO_BANNER, DEFAULT_SITE_SETTINGS } from "@/lib/data/defaults";
 import { requireStaff } from "@/lib/auth/session";
-
-async function loadDemoStore() {
-  const { getDemoStore } = await import("@/lib/data/demo-store");
-  return getDemoStore();
-}
+import { loadDemoStore } from "@/lib/data/demo-loader";
 import type {
   ActivityLogRecord,
   AppRole,
@@ -160,6 +156,7 @@ export async function getAdminDashboardData() {
       .eq("is_popular", true)
       .order("sort_order", { ascending: true })
       .limit(5),
+    // ponytail: 30-day event slice capped at 2000 rows in memory; move to SQL GROUP BY RPC if daily traffic exceeds 10k visits
     supabase
       .from("visitor_events")
       .select("id, country_code, country_name, region, city, locale, path, device_type, referrer_host, created_at")

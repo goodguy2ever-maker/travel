@@ -26,7 +26,7 @@ import {
   updateCrmDealAction,
 } from "@/lib/actions/crm";
 import { BRANCH_LABELS, type StaffSession } from "@/lib/auth/rbac";
-import { formatMoney } from "@/lib/utils";
+import { formatMoney, isPassportExpiringSoon } from "@/lib/utils";
 import { Badge, Button, Input, Select, Textarea } from "@/components/ui/primitives";
 import type {
   BranchCode,
@@ -58,14 +58,6 @@ const SOURCE_LABELS: Record<LeadSource, string> = {
   phone: "Звонок",
   walk_in: "Офис",
 };
-
-function isExpiringSoon(expiresAt?: string | null, depDate?: string | null): boolean {
-  if (!expiresAt) return false;
-  const exp = new Date(expiresAt);
-  const base = depDate ? new Date(depDate) : new Date();
-  if (Number.isNaN(exp.getTime()) || Number.isNaN(base.getTime())) return false;
-  return (exp.getTime() - base.getTime()) / (1000 * 60 * 60 * 24) < 180;
-}
 
 export function CrmPipelineClient({
   staff,
@@ -499,7 +491,7 @@ export function CrmPipelineClient({
                   {items.map((deal) => {
                     const travelers = travelersByRequest[deal.id] ?? [];
                     const passportWarn = travelers.some((t) =>
-                      isExpiringSoon(t.passport_expires_at, deal.departure_date ?? deal.preferred_date)
+                      isPassportExpiringSoon(t.passport_expires_at, deal.departure_date ?? deal.preferred_date)
                     );
                     const debt = Math.max(
                       0,
@@ -1168,7 +1160,7 @@ export function CrmPipelineClient({
 
                   <div className="space-y-2.5">
                     {(travelersByRequest[selectedDeal.id] ?? []).map((t) => {
-                      const warn = isExpiringSoon(
+                      const warn = isPassportExpiringSoon(
                         t.passport_expires_at,
                         selectedDeal.departure_date ?? selectedDeal.preferred_date
                       );

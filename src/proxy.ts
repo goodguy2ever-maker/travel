@@ -108,6 +108,11 @@ export async function proxy(request: NextRequest) {
   // If URL already starts with /ru, /uz, or /en -> persist cookie and continue
   const firstSegment = pathname.split("/")[1];
   if (isValidLocale(firstSegment)) {
+    if (pathname === `/${firstSegment}/payment`) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/payment";
+      return NextResponse.redirect(url);
+    }
     const response = NextResponse.next();
     if (savedLocale !== firstSegment) {
       response.cookies.set("sh_locale", firstSegment, {

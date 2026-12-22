@@ -8,12 +8,8 @@ import {
   DEMO_ADMIN_COOKIE,
   type StaffSession,
 } from "./rbac";
+import { loadDemoStore } from "@/lib/data/demo-loader";
 import type { AppRole, BranchCode, CrmRole } from "@/types/database";
-
-async function loadDemoStore() {
-  const { getDemoStore } = await import("@/lib/data/demo-store");
-  return getDemoStore();
-}
 
 export {
   BRANCH_LABELS,

@@ -11,6 +11,8 @@ import {
   syncTourvisorOrders,
 } from "@/lib/crm/tourvisor";
 import { normalizePhone } from "@/lib/utils";
+import { loadDemoStore } from "@/lib/data/demo-loader";
+import { recordActivity } from "@/lib/data/activity";
 import type {
   BranchCode,
   LeadSource,
@@ -18,11 +20,6 @@ import type {
   RequestRecord,
   RequestStatus,
 } from "@/types/database";
-
-async function loadDemoStore() {
-  const { getDemoStore } = await import("@/lib/data/demo-store");
-  return getDemoStore();
-}
 
 function revalidateCrmPaths() {
   revalidatePath("/crm");
@@ -32,25 +29,6 @@ function revalidateCrmPaths() {
   revalidatePath("/admin");
   revalidatePath("/admin/requests");
   revalidatePath("/admin/customers");
-}
-
-async function logCrmActivity(
-  actorId: string,
-  action: string,
-  entityType: string,
-  entityId: string | null,
-  metadata: Record<string, unknown> = {}
-) {
-  if (!isSupabaseConfigured()) return;
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) return;
-  await supabase.from("activity_logs").insert({
-    actor_id: actorId,
-    action,
-    entity_type: entityType,
-    entity_id: entityId,
-    metadata,
-  });
 }
 
 export async function createCrmDealAction(input: {
@@ -171,7 +149,7 @@ export async function createCrmDealAction(input: {
 
   if (error) return { ok: false as const, error: error.message };
 
-  await logCrmActivity(staff.userId, "crm_create_deal", "request", data?.id ?? null, {
+  await recordActivity(staff.userId, staff.fullName, "crm_create_deal", "request", data?.id ?? null, {
     lead_source: input.lead_source,
     branch_code: branchCode,
   });
@@ -239,7 +217,7 @@ export async function updateCrmDealAction(
 
   if (error) return { ok: false as const, error: error.message };
 
-  await logCrmActivity(staff.userId, "crm_update_deal", "request", requestId, {
+  await recordActivity(staff.userId, staff.fullName, "crm_update_deal", "request", requestId, {
     status: patch.status,
     sale_price: patch.sale_price,
     paid_amount: patch.paid_amount,
@@ -279,7 +257,7 @@ export async function addDealTravelerAction(input: {
 
   if (error) return { ok: false as const, error: error.message };
 
-  await logCrmActivity(staff.userId, "crm_add_traveler", "request", input.request_id, {
+  await recordActivity(staff.userId, staff.fullName, "crm_add_traveler", "request", input.request_id, {
     traveler: fullName,
   });
   revalidateCrmPaths();
@@ -353,7 +331,7 @@ export async function saveTourvisorSettingsAction(input: {
   const res = await saveTourvisorIntegrationConfig(patch, staff.userId);
   if (!res.ok) return { ok: false as const, error: res.error ?? "Failed to save" };
 
-  await logCrmActivity(staff.userId, "crm_update_tourvisor_config", "crm_integrations", "tourvisor", {
+  await recordActivity(staff.userId, staff.fullName, "crm_update_tourvisor_config", "crm_integrations", "tourvisor", {
     default_branch_code: input.default_branch_code,
   });
   revalidateCrmPaths();
@@ -365,7 +343,7 @@ export async function triggerTourvisorSyncAction() {
   const res = await syncTourvisorOrders({ actorId: staff.userId });
   if (!res.ok) return { ok: false as const, error: res.error ?? "Sync failed" };
 
-  await logCrmActivity(staff.userId, "crm_sync_tourvisor", "crm_integrations", "tourvisor", {
+  await recordActivity(staff.userId, staff.fullName, "crm_sync_tourvisor", "crm_integrations", "tourvisor", {
     imported: res.imported,
     skipped: res.skipped,
   });

@@ -150,6 +150,7 @@ export async function saveTourvisorIntegrationConfig(
   return { ok: true };
 }
 
+// ponytail: synchronous manual/webhook import via orders.php; move to background queue if volume exceeds 100 orders/hour
 export async function syncTourvisorOrders(options?: {
   orderId?: string;
   actorId?: string;
