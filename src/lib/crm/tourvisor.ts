@@ -321,7 +321,7 @@ export async function syncTourvisorOrders(options?: {
     const { error: insertErr } = await adminClient.from("requests").insert({
       request_type: "b2c_custom",
       lead_source: "tourvisor",
-      branch_code: config.default_branch_code ?? "tashkent",
+      branch_code: config.default_branch_code ?? "fergana",
       tourvisor_order_id: tvId,
       tourvisor_payload: payload,
       full_name: (order.name || `Клиент Tourvisor #${tvId}`).trim(),

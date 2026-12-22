@@ -14,16 +14,6 @@ export interface StaffSession {
 
 export const DEMO_ADMIN_COOKIE = "sh_demo_staff_role";
 
-export const BRANCH_LABELS: Record<BranchCode, string> = {
-  all: "Все филиалы",
-  fergana: "Фергана (Главный)",
-  tashkent: "Ташкент",
-  andijan: "Андижан",
-  namangan: "Наманган",
-  kokand: "Коканд",
-  jizzakh: "Джизак",
-};
-
 export function canAccessSection(
   role: AppRole,
   section:

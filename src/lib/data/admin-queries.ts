@@ -531,7 +531,7 @@ export async function getAdminUsersAndLogs(): Promise<{
       crm_role: (row.crm_role as CrmRole | undefined) ?? defaultCrmRole,
       branch_code:
         (row.branch_code as BranchCode | undefined) ??
-        (role === "admin" ? "all" : "tashkent"),
+        (role === "admin" ? "all" : "fergana"),
       can_export_crm:
         typeof row.can_export_crm === "boolean"
           ? row.can_export_crm

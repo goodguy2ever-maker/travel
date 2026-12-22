@@ -12,7 +12,6 @@ import { loadDemoStore } from "@/lib/data/demo-loader";
 import type { AppRole, BranchCode, CrmRole } from "@/types/database";
 
 export {
-  BRANCH_LABELS,
   DEMO_ADMIN_COOKIE,
   canAccessCrm,
   canAccessSection,
@@ -30,7 +29,7 @@ function deriveFallbackCrm(role: AppRole): {
     return { crmEnabled: true, crmRole: "director", branchCode: "all", canExportCrm: true };
   }
   if (role === "manager") {
-    return { crmEnabled: true, crmRole: "manager", branchCode: "tashkent", canExportCrm: false };
+    return { crmEnabled: true, crmRole: "manager", branchCode: "fergana", canExportCrm: false };
   }
   return { crmEnabled: false, crmRole: "none", branchCode: "all", canExportCrm: false };
 }
