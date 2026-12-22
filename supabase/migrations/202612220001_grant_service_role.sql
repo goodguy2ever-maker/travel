@@ -3,8 +3,7 @@
 
 grant usage on schema public to authenticated, service_role;
 grant select, insert, update, delete on
-  public.crm_deals,
-  public.crm_travelers,
+  public.deal_travelers,
   public.crm_integrations
 to authenticated;
 
