@@ -10,11 +10,13 @@ import { DEMO_ADMIN_COOKIE } from "@/lib/auth/rbac";
 import { requireCrmStaff } from "@/lib/auth/session";
 import { canStaffViewDeal } from "@/lib/data/crm-queries";
 import {
+  readTourvisorIntegrationConfig,
+  registerTourvisorWebhook,
   saveTourvisorIntegrationConfig,
   syncTourvisorIfDue,
   syncTourvisorOrders,
 } from "@/lib/crm/tourvisor";
-import { normalizePhone } from "@/lib/utils";
+import { getSiteUrl, normalizePhone } from "@/lib/utils";
 import { loadDemoStore } from "@/lib/data/demo-loader";
 import { recordActivity } from "@/lib/data/activity";
 import type {
@@ -360,6 +362,18 @@ export async function saveTourvisorSettingsAction(input: {
 
   const res = await saveTourvisorIntegrationConfig(patch, staff.userId);
   if (!res.ok) return { ok: false as const, error: res.error ?? "Failed to save" };
+
+  // Automatically register our webhook endpoint in Tourvisor if both API key and secret exist
+  const { config: updated } = await readTourvisorIntegrationConfig();
+  if (updated.tourvisor_crm_api_key && updated.webhook_secret) {
+    const hookUrl = `${getSiteUrl()}/api/crm/tourvisor/webhook?token=${encodeURIComponent(
+      updated.webhook_secret
+    )}`;
+    const reg = await registerTourvisorWebhook(updated.tourvisor_crm_api_key, hookUrl);
+    if (reg.ok) {
+      await saveTourvisorIntegrationConfig({ webhook_registered_url: hookUrl }, staff.userId);
+    }
+  }
 
   await recordActivity(staff.userId, staff.fullName, "crm_update_tourvisor_config", "crm_integrations", "tourvisor", {
     default_branch_code: input.default_branch_code,

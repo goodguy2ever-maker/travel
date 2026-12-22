@@ -6,6 +6,7 @@ import type { BranchCode, TourvisorOrderPayload } from "@/types/database";
 export interface TourvisorIntegrationConfig {
   tourvisor_crm_api_key?: string;
   webhook_secret?: string;
+  webhook_registered_url?: string;
   default_branch_code?: BranchCode;
   last_order_id?: string;
   last_sync_at?: string;
@@ -378,4 +379,32 @@ export async function syncTourvisorIfDue(options?: {
 
   const res = await syncTourvisorOrders({ actorId: options?.actorId });
   return { ran: res.ok, imported: res.imported };
+}
+
+/**
+ * Registers our WebHook URL in Tourvisor via https://tourvisor.ru/xml/webhooks.php
+ * so Tourvisor pushes new leads in real time without manual U-ON domain setup.
+ */
+export async function registerTourvisorWebhook(
+  apiKey: string,
+  webhookUrl: string
+): Promise<{ ok: boolean; detail?: string }> {
+  try {
+    const res = await fetch("https://tourvisor.ru/xml/webhooks.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ authkey: apiKey, url: webhookUrl }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      return { ok: false, detail: `HTTP ${res.status}: ${text.slice(0, 120)}` };
+    }
+    return { ok: true, detail: text.slice(0, 120) };
+  } catch (err) {
+    return {
+      ok: false,
+      detail: err instanceof Error ? err.message : "Webhook registration timeout",
+    };
+  }
 }
