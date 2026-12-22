@@ -181,14 +181,16 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8F7F3]">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0">{sidebarContent}</aside>
+    <div className="min-h-screen bg-[#F8F7F3]">
+      {/* Desktop fixed sidebar */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64">
+        {sidebarContent}
+      </aside>
 
       {/* Mobile sidebar */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-64">{sidebarContent}</div>
+          <div className="w-64 h-full">{sidebarContent}</div>
           <div
             className="flex-1 bg-black/50"
             onClick={() => setSidebarOpen(false)}
@@ -196,8 +198,8 @@ export function AdminShell({
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="flex h-16 items-center justify-between border-b border-[#101D2C]/10 bg-white px-4 sm:px-6 lg:hidden">
+      <div className="lg:pl-64 flex flex-col min-w-0 min-h-screen">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#101D2C]/10 bg-white px-4 sm:px-6 lg:hidden">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}

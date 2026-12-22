@@ -96,7 +96,7 @@ export function CrmShell({
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 p-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
         {navLinks.map((item) => {
           const Icon = item.icon;
           const active =
@@ -167,8 +167,8 @@ export function CrmShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex">
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen bg-[#FAF8F5]">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64">
         {sidebarContent}
       </aside>
 
@@ -182,7 +182,7 @@ export function CrmShell({
         </div>
       )}
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="lg:pl-64 min-w-0 flex flex-col min-h-screen">
         <header className="lg:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-[#101D2C]/10 bg-white px-4">
           <button
             type="button"
