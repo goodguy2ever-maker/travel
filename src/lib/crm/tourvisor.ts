@@ -360,3 +360,22 @@ export async function syncTourvisorOrders(options?: {
 
   return { ok: true, imported, skipped };
 }
+
+export async function syncTourvisorIfDue(options?: {
+  actorId?: string;
+  minIntervalMs?: number;
+}): Promise<{ ran: boolean; imported: number }> {
+  const { config, migrationPending } = await readTourvisorIntegrationConfig();
+  if (migrationPending || !config.tourvisor_crm_api_key?.trim()) {
+    return { ran: false, imported: 0 };
+  }
+
+  const minInterval = options?.minIntervalMs ?? 2 * 60_000;
+  const lastSyncMs = config.last_sync_at ? Date.parse(config.last_sync_at) : 0;
+  if (Number.isFinite(lastSyncMs) && lastSyncMs > 0 && Date.now() - lastSyncMs < minInterval) {
+    return { ran: false, imported: 0 };
+  }
+
+  const res = await syncTourvisorOrders({ actorId: options?.actorId });
+  return { ran: res.ok, imported: res.imported };
+}

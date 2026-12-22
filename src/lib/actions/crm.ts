@@ -11,6 +11,7 @@ import { requireCrmStaff } from "@/lib/auth/session";
 import { canStaffViewDeal } from "@/lib/data/crm-queries";
 import {
   saveTourvisorIntegrationConfig,
+  syncTourvisorIfDue,
   syncTourvisorOrders,
 } from "@/lib/crm/tourvisor";
 import { normalizePhone } from "@/lib/utils";
@@ -378,4 +379,13 @@ export async function triggerTourvisorSyncAction() {
   });
   revalidateCrmPaths();
   return { ok: true as const, imported: res.imported, skipped: res.skipped };
+}
+
+export async function autoSyncTourvisorAction() {
+  const staff = await requireCrmStaff();
+  const res = await syncTourvisorIfDue({ actorId: staff.userId });
+  if (res.imported > 0) {
+    revalidateCrmPaths();
+  }
+  return res;
 }

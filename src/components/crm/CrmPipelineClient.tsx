@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -10,7 +10,6 @@ import {
   List,
   MessageSquarePlus,
   Plus,
-  RefreshCw,
   Search,
   Trash2,
   UserPlus,
@@ -20,9 +19,9 @@ import { toast } from "sonner";
 import {
   addCrmNoteAction,
   addDealTravelerAction,
+  autoSyncTourvisorAction,
   createCrmDealAction,
   deleteDealTravelerAction,
-  triggerTourvisorSyncAction,
   updateCrmDealAction,
 } from "@/lib/actions/crm";
 import type { StaffSession } from "@/lib/auth/rbac";
@@ -74,9 +73,30 @@ export function CrmPipelineClient({
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"finance" | "travelers" | "notes">("finance");
   const [newDealOpen, setNewDealOpen] = useState(false);
-  const [syncingTv, setSyncingTv] = useState(false);
   const [savingDeal, setSavingDeal] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
+
+  // Silent automatic Tourvisor background sync on load and every 2 minutes
+  useEffect(() => {
+    let cancelled = false;
+    const runSync = async () => {
+      try {
+        const res = await autoSyncTourvisorAction();
+        if (!cancelled && res.imported > 0) {
+          toast.success(`Tourvisor: +${res.imported}`);
+          router.refresh();
+        }
+      } catch {
+        // Silent background check; errors are recorded on /crm/integrations
+      }
+    };
+    void runSync();
+    const timer = setInterval(runSync, 120_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [router]);
 
   const [newDeal, setNewDeal] = useState({
     full_name: "",
@@ -271,18 +291,6 @@ export function CrmPipelineClient({
     router.refresh();
   }
 
-  async function handleSyncTourvisor() {
-    setSyncingTv(true);
-    try {
-      const res = await triggerTourvisorSyncAction();
-      if (!res.ok) return toast.error(res.error);
-      toast.success(`Tourvisor: +${res.imported} / skip ${res.skipped}`);
-      router.refresh();
-    } finally {
-      setSyncingTv(false);
-    }
-  }
-
   function handleCopyPaymentLink() {
     const url = `${window.location.origin}/payment`;
     navigator.clipboard.writeText(url);
@@ -302,19 +310,6 @@ export function CrmPipelineClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(staff.role === "admin" || staff.crmRole === "director") && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleSyncTourvisor}
-              disabled={syncingTv}
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncingTv ? "animate-spin" : ""}`} />
-              {syncingTv ? dict.pipeline.syncing : dict.pipeline.syncTourvisor}
-            </Button>
-          )}
-
           <Button
             type="button"
             variant="primary"
