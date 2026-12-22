@@ -89,7 +89,7 @@ export function TourDeparturesTable({
             type="checkbox"
             checked={onlyGuaranteed}
             onChange={(e) => setOnlyGuaranteed(e.target.checked)}
-            className="h-4 w-4 accent-[#2D7A4F]"
+            className="h-4 w-4 accent-[#090F43]"
           />
           {labels.onlyGuar}
         </label>
@@ -135,7 +135,7 @@ export function TourDeparturesTable({
                 </td>
                 <td className="px-4 py-3.5">
                   {dep.status === "guaranteed" ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2D7A4F]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#090F43]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {labels.guaranteed}
                     </span>
@@ -145,8 +145,8 @@ export function TourDeparturesTable({
                       {labels.limited} ({dep.seats_left})
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2D7A4F]">
-                      <span className="h-2 w-2 rounded-full bg-[#2D7A4F]" />
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#090F43]">
+                      <span className="h-2 w-2 rounded-full bg-[#090F43]" />
                       {labels.available}
                     </span>
                   )}
@@ -155,7 +155,7 @@ export function TourDeparturesTable({
                   <button
                     type="button"
                     onClick={() => onSelectDeparture(dep.start_date)}
-                    className="inline-flex h-8 items-center rounded bg-[#2D7A4F] px-3 text-[11px] font-bold uppercase tracking-wider text-white hover:bg-[#23613e] cursor-pointer"
+                    className="inline-flex h-8 items-center rounded bg-[#090F43] px-3 text-[11px] font-bold uppercase tracking-wider text-white hover:bg-[#131D63] cursor-pointer"
                   >
                     {labels.cta}
                   </button>
@@ -242,7 +242,7 @@ export function TourDetailInteractive({
           </p>
           <a
             href={`tel:${phone.replace(/\s+/g, "")}`}
-            className="block text-xl font-extrabold text-[#2D7A4F] hover:underline"
+            className="block text-xl font-extrabold text-[#090F43] hover:underline"
           >
             {phone}
           </a>

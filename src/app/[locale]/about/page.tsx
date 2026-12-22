@@ -200,14 +200,14 @@ export default async function AboutPage({
           </section>
 
           <section className="rounded border border-[#E7E1D8] bg-white p-7 space-y-3">
-            <ShieldCheck className="h-6 w-6 text-[#2D7A4F]" />
+            <ShieldCheck className="h-6 w-6 text-[#090F43]" />
             <h2 className="font-display text-xl font-bold text-[#222222]">
               {dict.pages.valuesTitle}
             </h2>
             <ul className="space-y-2">
               {(content.values ?? dict.home.corporatePoints).map((v) => (
                 <li key={v} className="flex items-start gap-2 text-sm text-[#5C5852]">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#090F43]" />
                   <span>{v}</span>
                 </li>
               ))}
@@ -235,7 +235,7 @@ export default async function AboutPage({
                 <h3 className="pt-2 font-display text-lg font-bold text-[#222222]">
                   {member.name}
                 </h3>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2D7A4F]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#090F43]">
                   {member.role}
                 </p>
                 <p className="text-sm leading-relaxed text-[#5C5852]">{member.exp}</p>

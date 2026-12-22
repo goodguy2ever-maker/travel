@@ -99,7 +99,7 @@ export default async function ToursCatalogPage({
                 href={`/${locale}/tours?category=${cat.slug}`}
                 className={`rounded px-4 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-[#2D7A4F] text-white"
+                    ? "bg-[#090F43] text-white"
                     : "bg-[#F5F1EB] border border-[#E7E1D8] text-[#222222] hover:border-[#D94436]"
                 }`}
               >

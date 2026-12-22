@@ -140,7 +140,7 @@ export function CrmIntegrationsClient({
           </div>
           <div className="rounded-lg bg-[#FAF8F5] p-3 border border-[#101D2C]/8">
             <p className="text-[#222831]/60">Статус</p>
-            <p className="mt-1 font-semibold text-[#2D7A4F]">
+            <p className="mt-1 font-semibold text-[#090F43]">
               {lastSyncError
                 ? `Ошибка: ${lastSyncError}`
                 : typeof lastSyncCount === "number"
@@ -221,7 +221,7 @@ export function CrmIntegrationsClient({
       {/* Payment Gateway Card */}
       <section className="rounded-xl border border-[#101D2C]/10 bg-white p-6 space-y-3">
         <div className="flex items-center gap-2">
-          <CreditCard className="h-5 w-5 text-[#2D7A4F]" />
+          <CreditCard className="h-5 w-5 text-[#090F43]" />
           <h2 className="font-display text-lg font-bold text-[#101D2C]">
             Платёжная ссылка (/payment → Ipak Yo&apos;li Bank)
           </h2>
@@ -229,7 +229,7 @@ export function CrmIntegrationsClient({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#FAF8F5] p-3.5 text-xs border border-[#101D2C]/8">
           <div className="space-y-1">
             <p className="font-semibold text-[#101D2C] flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#2D7A4F]" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#090F43]" />
               Публичная короткая ссылка: <code className="font-mono">{siteUrl}/payment</code>
             </p>
             <p className="text-[#222831]/65 break-all">Назначение: {paymentUrl}</p>
@@ -240,7 +240,7 @@ export function CrmIntegrationsClient({
               navigator.clipboard.writeText(`${siteUrl}/payment`);
               toast.success("Платёжная ссылка скопирована");
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#101D2C]/15 bg-white px-3 py-1.5 font-semibold text-[#101D2C] hover:border-[#2D7A4F] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#101D2C]/15 bg-white px-3 py-1.5 font-semibold text-[#101D2C] hover:border-[#090F43] cursor-pointer"
           >
             <Copy className="h-3.5 w-3.5" />
             Копировать /payment

@@ -8,7 +8,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-[#D94436] text-white hover:bg-[#bf372a] shadow-sm",
-        gold: "bg-[#2D7A4F] text-white hover:bg-[#23613e] shadow-sm",
+        gold: "bg-[#090F43] text-white hover:bg-[#131D63] shadow-sm",
         coral: "bg-[#D94436] text-white hover:bg-[#bf372a] shadow-sm",
         outline:
           "border border-[#D94436] bg-white text-[#D94436] hover:bg-[#D94436]/5",
@@ -56,7 +56,7 @@ export function Badge({
     default: "bg-[#EFEAE2] text-[#222222]",
     gold: "bg-[#D94436]/10 text-[#D94436] border border-[#D94436]/30",
     navy: "bg-[#222222] text-white",
-    success: "bg-[#2D7A4F]/10 text-[#2D7A4F] border border-[#2D7A4F]/30",
+    success: "bg-[#090F43]/10 text-[#090F43] border border-[#090F43]/30",
     warning: "bg-amber-50 text-amber-800 border border-amber-200",
     danger: "bg-red-50 text-red-700 border border-red-200",
   };
@@ -80,7 +80,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "flex h-10 w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#222222]/45 transition-colors focus:border-[#2D7A4F] focus:outline-none focus:ring-2 focus:ring-[#2D7A4F]/20 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#222222]/45 transition-colors focus:border-[#090F43] focus:outline-none focus:ring-2 focus:ring-[#090F43]/20 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -95,7 +95,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "flex min-h-[96px] w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#222222]/45 transition-colors focus:border-[#2D7A4F] focus:outline-none focus:ring-2 focus:ring-[#2D7A4F]/20 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-[96px] w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#222222]/45 transition-colors focus:border-[#090F43] focus:outline-none focus:ring-2 focus:ring-[#090F43]/20 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -111,7 +111,7 @@ export function Select({
   return (
     <select
       className={cn(
-        "flex h-10 w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] transition-colors focus:border-[#2D7A4F] focus:outline-none focus:ring-2 focus:ring-[#2D7A4F]/20 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded border border-[#D4CEC3] bg-white px-3 py-2 text-sm text-[#222222] transition-colors focus:border-[#090F43] focus:outline-none focus:ring-2 focus:ring-[#090F43]/20 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}

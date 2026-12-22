@@ -118,7 +118,7 @@ export default async function CorporatePage({
             <ul className="space-y-2.5 pt-2">
               {dict.home.corporatePoints.map((pt) => (
                 <li key={pt} className="flex items-start gap-2.5 text-sm text-white/90">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#090F43]" />
                   <span>{pt}</span>
                 </li>
               ))}

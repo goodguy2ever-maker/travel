@@ -134,7 +134,7 @@ export function AdminShell({
             <Link
               href="/crm"
               onClick={() => setSidebarOpen(false)}
-              className="flex items-center justify-between rounded-xl bg-[#2D7A4F] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#23613e]"
+              className="flex items-center justify-between rounded-xl bg-[#090F43] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#131D63]"
             >
               <span>CRM Отдел продаж</span>
               <ExternalLink className="h-4 w-4 shrink-0" />

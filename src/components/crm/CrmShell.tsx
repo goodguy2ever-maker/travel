@@ -46,7 +46,7 @@ export function CrmShell({
     <div className="flex h-full flex-col bg-[#101D2C] text-[#F8F7F3]">
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
         <Link href="/crm" className="flex items-center gap-2.5">
-          <Briefcase className="h-5 w-5 text-[#2D7A4F]" />
+          <Briefcase className="h-5 w-5 text-[#C6A66B]" />
           <span className="font-display text-lg font-bold tracking-tight">
             Dilrabo CRM
           </span>
@@ -102,7 +102,7 @@ export function CrmShell({
           <p className="text-sm font-semibold truncate">{staff.fullName}</p>
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/75">
             <span className="inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 font-medium">
-              <ShieldCheck className="h-3 w-3 text-[#2D7A4F]" />
+              <ShieldCheck className="h-3 w-3 text-[#C6A66B]" />
               {staff.crmRole}
             </span>
             <span className="rounded bg-white/10 px-2 py-0.5">

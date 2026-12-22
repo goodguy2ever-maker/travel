@@ -285,13 +285,13 @@ export default async function TourDetailPage({
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="rounded border border-[#E7E1D8] bg-white p-6 space-y-3">
-            <h3 className="font-display text-lg font-bold text-[#2D7A4F]">
+            <h3 className="font-display text-lg font-bold text-[#090F43]">
               {dict.tour.includedTitle}
             </h3>
             <ul className="space-y-2">
               {(tr?.included_items ?? []).map((item) => (
                 <li key={item} className="flex items-start gap-2 text-sm text-[#333333]">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F] stroke-[2.5]" />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#090F43] stroke-[2.5]" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -329,7 +329,7 @@ export default async function TourDetailPage({
     <div className="space-y-1">
       <div className="flex items-baseline gap-2">
         {isPriceOnRequest ? (
-          <span className="font-display text-2xl font-bold text-[#2D7A4F]">
+          <span className="font-display text-2xl font-bold text-[#090F43]">
             {priceOnRequestLabel}
           </span>
         ) : (
@@ -348,7 +348,7 @@ export default async function TourDetailPage({
       </div>
       <p className="text-xs text-[#666666]">
         {tour.price_type === "per_package" ? dict.tour.perPackage : dict.tour.perPerson} •{" "}
-        <span className="font-semibold text-[#2D7A4F]">{groupLabel}</span>
+        <span className="font-semibold text-[#090F43]">{groupLabel}</span>
       </p>
     </div>
   );

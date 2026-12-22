@@ -66,7 +66,7 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
 
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-2 rounded bg-[#F5F1EB] px-4 py-2 border border-[#E7E1D8]">
-              <Star className="h-4 w-4 fill-[#2D7A4F] text-[#2D7A4F]" />
+              <Star className="h-4 w-4 fill-[#090F43] text-[#090F43]" />
               <span className="text-sm font-bold tabular-nums text-[#222222]">4.9 / 5</span>
               <span className="text-xs text-[#666666]">Verified Guest Rating</span>
             </div>
@@ -167,7 +167,7 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
               {dict.footer.contacts}
             </div>
             <ul className="mt-4 space-y-3 text-sm text-[#444444]">
-              <li className="flex items-center gap-2 font-semibold text-[#2D7A4F]">
+              <li className="flex items-center gap-2 font-semibold text-[#090F43]">
                 <Phone className="h-4 w-4 shrink-0" />
                 <a href={`tel:${settings.contacts.phone.replace(/\s+/g, "")}`}>
                   {settings.contacts.phone}
@@ -194,7 +194,7 @@ export function SiteFooter({ locale, dict, settings }: SiteFooterProps) {
                   href={settings.contacts.whatsapp}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded border border-[#D4CEC3] bg-white px-3 py-1.5 text-xs font-semibold hover:border-[#2D7A4F] hover:text-[#2D7A4F]"
+                  className="inline-flex items-center gap-1 rounded border border-[#D4CEC3] bg-white px-3 py-1.5 text-xs font-semibold hover:border-[#090F43] hover:text-[#090F43]"
                 >
                   WhatsApp
                 </a>

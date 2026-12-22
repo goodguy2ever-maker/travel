@@ -249,7 +249,7 @@ export default async function AdminDashboardPage() {
                           {c.name}{" "}
                           <span className="font-mono text-[#222831]/55">({c.code})</span>
                         </span>
-                        <span className="font-semibold tabular-nums text-[#2D7A4F]">
+                        <span className="font-semibold tabular-nums text-[#090F43]">
                           {c.count}
                         </span>
                       </div>

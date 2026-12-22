@@ -129,7 +129,7 @@ export default async function ContactsPage({
                     href={settings.contacts.whatsapp}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded bg-[#F5F1EB] px-2.5 py-1 text-xs font-bold text-[#222222] hover:bg-[#2D7A4F] hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 rounded bg-[#F5F1EB] px-2.5 py-1 text-xs font-bold text-[#222222] hover:bg-[#090F43] hover:text-white transition-colors"
                   >
                     WhatsApp
                   </a>

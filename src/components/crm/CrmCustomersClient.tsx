@@ -74,7 +74,7 @@ export function CrmCustomersClient({
                 </td>
                 <td className="px-4 py-3 tabular-nums text-[#222831]/80">{c.phone}</td>
                 <td className="px-4 py-3 text-[#222831]/70">{c.email ?? "—"}</td>
-                <td className="px-4 py-3 font-bold tabular-nums text-[#2D7A4F]">
+                <td className="px-4 py-3 font-bold tabular-nums text-[#090F43]">
                   {requestCounts[c.id] ?? 0}
                 </td>
                 <td className="px-4 py-3 tabular-nums text-[#222831]/65">

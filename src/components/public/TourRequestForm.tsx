@@ -76,13 +76,13 @@ export function TourRequestForm({
 
   if (referenceCode) {
     return (
-      <div className="rounded border border-[#2D7A4F]/30 bg-[#2D7A4F]/5 p-6 text-center space-y-3">
-        <CheckCircle2 className="mx-auto h-10 w-10 text-[#2D7A4F]" />
+      <div className="rounded border border-[#090F43]/30 bg-[#090F43]/5 p-6 text-center space-y-3">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-[#090F43]" />
         <h4 className="font-display text-xl font-bold text-[#222222]">
           {dict.forms.successTitle}
         </h4>
         <p className="text-sm text-[#555555]">{dict.forms.successBody}</p>
-        <div className="inline-block rounded bg-white px-4 py-2 text-xs font-bold text-[#222222] border border-[#2D7A4F]/30">
+        <div className="inline-block rounded bg-white px-4 py-2 text-xs font-bold text-[#222222] border border-[#090F43]/30">
           {dict.forms.referenceLabel}: {referenceCode}
         </div>
         <div>
@@ -227,7 +227,7 @@ export function TourRequestForm({
       </Button>
 
       <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#666666]">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F]" />
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#090F43]" />
         <span>{dict.tour.requestCardSub}</span>
       </p>
     </form>

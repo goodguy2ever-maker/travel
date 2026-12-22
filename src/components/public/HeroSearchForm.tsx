@@ -59,7 +59,7 @@ export function HeroSearchForm({
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#E7E1D8] pb-3">
         <h2 className="font-display text-lg font-bold text-[#222222]">{widgetTitle}</h2>
-        <span className="text-xs font-semibold tabular-nums text-[#2D7A4F]">{availableNote}</span>
+        <span className="text-xs font-semibold tabular-nums text-[#090F43]">{availableNote}</span>
       </div>
 
       <div>

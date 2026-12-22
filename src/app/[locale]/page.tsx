@@ -203,7 +203,7 @@ export default async function HomePage({
                     key={check}
                     className="flex items-center gap-1.5 text-xs font-medium text-[#222222]"
                   >
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[#2D7A4F] stroke-[2.5]" />
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[#090F43] stroke-[2.5]" />
                     <span>{check}</span>
                   </div>
                 ))}
@@ -220,7 +220,7 @@ export default async function HomePage({
               </p>
               <a
                 href={`tel:${settings.contacts.phone.replace(/\s+/g, "")}`}
-                className="mt-1 inline-flex items-center gap-2 text-xl font-bold tabular-nums text-[#2D7A4F] hover:underline"
+                className="mt-1 inline-flex items-center gap-2 text-xl font-bold tabular-nums text-[#090F43] hover:underline"
               >
                 <Phone className="h-4 w-4" />
                 {settings.contacts.phone}
@@ -301,7 +301,7 @@ export default async function HomePage({
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#666666]">
                   GUEST RATING
                 </p>
-                <p className="mt-1 font-display text-3xl font-bold text-[#2D7A4F]">4,9 / 5</p>
+                <p className="mt-1 font-display text-3xl font-bold text-[#090F43]">4,9 / 5</p>
                 <div className="mt-1 flex justify-center gap-0.5 text-[#F5A623]">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star key={i} className="h-3.5 w-3.5 fill-current" />
@@ -330,7 +330,7 @@ export default async function HomePage({
                 </p>
                 <Link
                   href={`/${locale}/about`}
-                  className="inline-flex h-9 items-center rounded bg-[#2D7A4F] px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#23613e]"
+                  className="inline-flex h-9 items-center rounded bg-[#090F43] px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#131D63]"
                 >
                   {dict.nav.about}
                 </Link>
@@ -429,7 +429,7 @@ export default async function HomePage({
                 </p>
                 <Link
                   href={`/${locale}/corporate`}
-                  className="inline-flex h-9 w-full items-center justify-center rounded bg-[#2D7A4F] text-xs font-semibold text-white hover:bg-[#23613e]"
+                  className="inline-flex h-9 w-full items-center justify-center rounded bg-[#090F43] text-xs font-semibold text-white hover:bg-[#131D63]"
                 >
                   {dict.nav.corporate}
                 </Link>
@@ -505,7 +505,7 @@ export default async function HomePage({
               <ul className="space-y-2.5 pt-2">
                 {dict.home.corporatePoints.map((pt) => (
                   <li key={pt} className="flex items-start gap-2 text-sm text-[#222222]">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2D7A4F]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#090F43]" />
                     <span>{pt}</span>
                   </li>
                 ))}

@@ -118,7 +118,7 @@ export function TourCard({
               </span>
               <div className="mt-0.5 flex items-baseline gap-2 tabular-nums">
                 {isPriceOnRequest ? (
-                  <span className="text-base font-bold text-[#2D7A4F]">
+                  <span className="text-base font-bold text-[#090F43]">
                     {priceOnRequestLabel}
                   </span>
                 ) : (
@@ -218,7 +218,7 @@ export function TourCard({
             <div>
               <div className="flex items-baseline gap-1.5 tabular-nums">
                 {isPriceOnRequest ? (
-                  <span className="text-base font-bold text-[#2D7A4F]">
+                  <span className="text-base font-bold text-[#090F43]">
                     {priceOnRequestLabel}
                   </span>
                 ) : (

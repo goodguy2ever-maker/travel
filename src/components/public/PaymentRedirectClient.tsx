@@ -31,7 +31,7 @@ export function PaymentRedirectClient({ paymentUrl }: PaymentRedirectClientProps
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#2D7A4F]/10 px-3 py-1 text-xs font-semibold text-[#2D7A4F]">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#090F43]/10 px-3 py-1 text-xs font-semibold text-[#090F43]">
             <ShieldCheck className="h-3.5 w-3.5" />
             Ipak Yo&apos;li Bank • Secure Payment
           </div>

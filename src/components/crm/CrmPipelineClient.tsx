@@ -44,7 +44,7 @@ const STAGES: { key: RequestStatus; label: string; dot: string }[] = [
   { key: "contacted", label: "Контакт", dot: "bg-sky-500" },
   { key: "in_progress", label: "Подбор тура", dot: "bg-indigo-500" },
   { key: "offer_sent", label: "КП / Офер", dot: "bg-purple-500" },
-  { key: "confirmed", label: "Бронь / Оплата", dot: "bg-[#2D7A4F]" },
+  { key: "confirmed", label: "Бронь / Оплата", dot: "bg-[#090F43]" },
   { key: "completed", label: "Завершено", dot: "bg-emerald-700" },
   { key: "rejected", label: "Отказ", dot: "bg-neutral-400" },
 ];
@@ -373,7 +373,7 @@ export function CrmPipelineClient({
         </div>
         <div className="rounded-xl border border-[#101D2C]/10 bg-white p-4">
           <p className="text-xs text-[#222831]/60">Оплачено / Долг</p>
-          <p className="mt-1 font-display text-lg sm:text-xl font-bold tabular-nums text-[#2D7A4F]">
+          <p className="mt-1 font-display text-lg sm:text-xl font-bold tabular-nums text-[#090F43]">
             {formatMoney(metrics.totalPaid, "USD", "ru")}
             <span className="ml-1.5 text-xs font-medium text-[#D94436]">
               / -{formatMoney(metrics.totalDebt, "USD", "ru")}
@@ -383,7 +383,7 @@ export function CrmPipelineClient({
         {canSeeMargin ? (
           <div className="rounded-xl border border-[#101D2C]/10 bg-white p-4">
             <p className="text-xs text-[#222831]/60">Чистая маржа</p>
-            <p className="mt-1 font-display text-2xl font-bold tabular-nums text-[#2D7A4F]">
+            <p className="mt-1 font-display text-2xl font-bold tabular-nums text-[#090F43]">
               {formatMoney(metrics.totalMargin, "USD", "ru")}
             </p>
           </div>
@@ -623,7 +623,7 @@ export function CrmPipelineClient({
                     <div className="font-semibold text-[#101D2C]">
                       {formatMoney(Number(deal.sale_price ?? 0), deal.currency ?? "USD", "ru")}
                     </div>
-                    <div className="text-[#2D7A4F]">
+                    <div className="text-[#090F43]">
                       Опл: {formatMoney(Number(deal.paid_amount ?? 0), deal.currency ?? "USD", "ru")}
                     </div>
                   </td>
@@ -941,13 +941,13 @@ export function CrmPipelineClient({
                   <div className="rounded-xl border border-[#101D2C]/10 bg-[#FAF8F5] p-4 space-y-4">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#101D2C] flex items-center gap-1.5">
-                        <CreditCard className="h-4 w-4 text-[#2D7A4F]" />
+                        <CreditCard className="h-4 w-4 text-[#090F43]" />
                         Финансы сделки
                       </span>
                       <button
                         type="button"
                         onClick={handleCopyPaymentLink}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#101D2C]/15 bg-white px-2.5 py-1 text-xs font-semibold text-[#101D2C] hover:border-[#2D7A4F] hover:text-[#2D7A4F] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#101D2C]/15 bg-white px-2.5 py-1 text-xs font-semibold text-[#101D2C] hover:border-[#090F43] hover:text-[#090F43] cursor-pointer"
                       >
                         <Copy className="h-3.5 w-3.5" />
                         Скопировать /payment (Ipak Yo&apos;li)
@@ -1039,7 +1039,7 @@ export function CrmPipelineClient({
                       {canSeeMargin && (
                         <div>
                           <span className="text-[#222831]/65">Маржа: </span>
-                          <span className="font-bold text-[#2D7A4F]">
+                          <span className="font-bold text-[#090F43]">
                             {formatMoney(
                               (Number(editDraft.sale_price) || 0) -
                                 (Number(editDraft.cost_price) || 0),

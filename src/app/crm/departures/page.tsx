@@ -47,7 +47,7 @@ export default async function CrmDeparturesPage() {
         {/* Upcoming Departures */}
         <section className="lg:col-span-7 rounded-xl border border-[#101D2C]/10 bg-white p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Plane className="h-4 w-4 text-[#2D7A4F]" />
+            <Plane className="h-4 w-4 text-[#090F43]" />
             <h2 className="font-display text-lg font-bold text-[#101D2C]">
               Предстоящие вылеты и туры ({upcoming.length})
             </h2>
