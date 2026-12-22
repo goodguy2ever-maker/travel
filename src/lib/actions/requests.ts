@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { checkRateLimit } from "@/lib/security/rate-limit";
@@ -57,6 +58,59 @@ async function enforceRateLimit(key: string): Promise<{ allowed: boolean; retryA
   } catch {
     return mem;
   }
+}
+
+async function insertPublicRequest(
+  payload: Record<string, unknown>,
+  checkTourId?: string | null
+): Promise<SubmitRequestResult> {
+  const pubClient = createPublicSupabaseClient();
+  const adminClient = createAdminSupabaseClient();
+
+  if (checkTourId) {
+    const reader = pubClient ?? adminClient;
+    if (!reader) return { ok: false, error: "Database client is unavailable." };
+    const { data: tourRow } = await reader
+      .from("tours")
+      .select("id, status")
+      .eq("id", checkTourId)
+      .maybeSingle();
+
+    if (!tourRow || tourRow.status !== "published") {
+      return { ok: false, error: "Selected tour is unavailable for booking." };
+    }
+  }
+
+  if (adminClient) {
+    const { data: inserted, error } = await adminClient
+      .from("requests")
+      .insert(payload)
+      .select("reference_code")
+      .single();
+
+    if (!error && inserted?.reference_code) {
+      revalidatePath("/admin");
+      revalidatePath("/admin/requests");
+      revalidatePath("/admin/customers");
+      revalidatePath("/crm");
+      return { ok: true, referenceCode: inserted.reference_code };
+    }
+  }
+
+  // Fallback to anon public insert when service_role is absent/stale (anon RLS allows INSERT without SELECT)
+  if (!pubClient) return { ok: false, error: "Database client is unavailable." };
+  const fallbackRef = `REQ-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const { error: pubErr } = await pubClient
+    .from("requests")
+    .insert({ ...payload, reference_code: fallbackRef });
+
+  if (pubErr) return { ok: false, error: pubErr.message };
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/requests");
+  revalidatePath("/admin/customers");
+  revalidatePath("/crm");
+  return { ok: true, referenceCode: fallbackRef };
 }
 
 export async function submitB2CRequestAction(rawInput: unknown): Promise<SubmitRequestResult> {
@@ -149,27 +203,10 @@ export async function submitB2CRequestAction(rawInput: unknown): Promise<SubmitR
   }
 
   // Live Supabase mode
-  const supabase = createAdminSupabaseClient() ?? (await createServerSupabaseClient());
-  if (!supabase) {
-    return { ok: false, error: "Database client is unavailable." };
-  }
-
-  if (data.tour_id) {
-    const { data: tourRow } = await supabase
-      .from("tours")
-      .select("id, status")
-      .eq("id", data.tour_id)
-      .maybeSingle();
-
-    if (!tourRow || tourRow.status !== "published") {
-      return { ok: false, error: "Selected tour is unavailable for booking." };
-    }
-  }
-
-  const { data: inserted, error } = await supabase
-    .from("requests")
-    .insert({
+  return insertPublicRequest(
+    {
       request_type: data.tour_id ? "b2c_tour" : "b2c_custom",
+      lead_source: "website_b2c",
       tour_id: data.tour_id ?? null,
       full_name: data.full_name,
       phone: data.phone,
@@ -182,18 +219,9 @@ export async function submitB2CRequestAction(rawInput: unknown): Promise<SubmitR
       status: "new",
       locale: data.locale,
       source_url: data.source_url || null,
-    })
-    .select("reference_code")
-    .single();
-
-  if (error) {
-    return { ok: false, error: error.message };
-  }
-
-  revalidatePath("/admin");
-  revalidatePath("/admin/requests");
-  revalidatePath("/admin/customers");
-  return { ok: true, referenceCode: inserted.reference_code };
+    },
+    data.tour_id
+  );
 }
 
 export async function submitB2BRequestAction(rawInput: unknown): Promise<SubmitRequestResult> {
@@ -265,36 +293,19 @@ export async function submitB2BRequestAction(rawInput: unknown): Promise<SubmitR
     return { ok: true, referenceCode };
   }
 
-  const supabase = createAdminSupabaseClient() ?? (await createServerSupabaseClient());
-  if (!supabase) {
-    return { ok: false, error: "Database client is unavailable." };
-  }
-
-  const { data: inserted, error } = await supabase
-    .from("requests")
-    .insert({
-      request_type: "b2b_corporate",
-      company_name: data.company_name,
-      full_name: data.full_name,
-      phone: data.phone,
-      email: data.email || null,
-      tourists_count: data.tourists_count,
-      target_destination: data.target_destination || null,
-      desired_dates_text: data.desired_dates_text || null,
-      comment: data.comment || null,
-      status: "new",
-      locale: data.locale,
-      source_url: data.source_url || null,
-    })
-    .select("reference_code")
-    .single();
-
-  if (error) {
-    return { ok: false, error: error.message };
-  }
-
-  revalidatePath("/admin");
-  revalidatePath("/admin/requests");
-  revalidatePath("/admin/customers");
-  return { ok: true, referenceCode: inserted.reference_code };
+  return insertPublicRequest({
+    request_type: "b2b_corporate",
+    lead_source: "website_b2b",
+    company_name: data.company_name,
+    full_name: data.full_name,
+    phone: data.phone,
+    email: data.email || null,
+    tourists_count: data.tourists_count,
+    target_destination: data.target_destination || null,
+    desired_dates_text: data.desired_dates_text || null,
+    comment: data.comment || null,
+    status: "new",
+    locale: data.locale,
+    source_url: data.source_url || null,
+  });
 }

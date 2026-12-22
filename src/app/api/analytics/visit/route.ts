@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
@@ -59,7 +58,7 @@ export async function POST(request: NextRequest) {
 
   if (!isSupabaseConfigured()) return NextResponse.json({ ok: true, mode: "demo" });
 
-  const supabase = createAdminSupabaseClient() ?? (await createServerSupabaseClient());
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return NextResponse.json({ ok: true, skipped: "no_db" });
 
   const { error } = await supabase.from("visitor_events").insert({
@@ -79,6 +78,6 @@ export async function POST(request: NextRequest) {
         : null,
   });
 
-  if (error) return NextResponse.json({ ok: false, pendingMigration: true });
+  if (error) return NextResponse.json({ ok: false, errorCode: error.code ?? "insert_failed" });
   return NextResponse.json({ ok: true });
 }
