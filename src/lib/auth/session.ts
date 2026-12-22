@@ -127,7 +127,7 @@ export const getCurrentStaff = cache(async (): Promise<StaffSession | null> => {
 export async function requireStaff(allowedRoles?: AppRole[]): Promise<StaffSession> {
   const session = await getCurrentStaff();
   if (!session) {
-    redirect("/admin/login");
+    redirect("/cms-access");
   }
   if (allowedRoles && !allowedRoles.includes(session.role)) {
     redirect("/admin?forbidden=1");
@@ -143,7 +143,7 @@ export async function getCrmLocale(): Promise<"ru" | "uz"> {
 export async function requireCrmStaff(allowedCrmRoles?: CrmRole[]): Promise<StaffSession> {
   const session = await getCurrentStaff();
   if (!session) {
-    redirect("/admin/login?next=/crm");
+    redirect("/crm/login?next=/crm");
   }
   if (!canAccessCrm(session)) {
     redirect("/admin?crm_denied=1");

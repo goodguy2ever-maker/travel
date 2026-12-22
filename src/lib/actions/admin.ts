@@ -103,6 +103,7 @@ export async function loginAdminAction(formData: {
   email?: string;
   password?: string;
   demoRole?: AppRole;
+  portal?: "cms" | "crm";
 }) {
   if (!isSupabaseConfigured()) {
     const role: AppRole =
@@ -167,7 +168,11 @@ export async function loginAdminAction(formData: {
 
   const [{ data: profile, error: profileErr }, { data: roleRow, error: roleErr }] =
     await Promise.all([
-      authedClient.from("users").select("id, is_active").eq("id", data.user.id).maybeSingle(),
+      authedClient
+        .from("users")
+        .select("id, is_active, crm_enabled")
+        .eq("id", data.user.id)
+        .maybeSingle(),
       authedClient.from("user_roles").select("role").eq("user_id", data.user.id).maybeSingle(),
     ]);
 
@@ -184,6 +189,27 @@ export async function loginAdminAction(formData: {
     return { ok: false as const, error: "Account is not an active staff member." };
   }
 
+  if (formData.portal === "cms" && roleRow.role === "manager") {
+    await supabase.auth.signOut();
+    return {
+      ok: false as const,
+      error: "Менеджеры по продажам входят через /crm/login.",
+    };
+  }
+
+  if (
+    formData.portal === "crm" &&
+    roleRow.role !== "admin" &&
+    roleRow.role !== "manager" &&
+    !profile.crm_enabled
+  ) {
+    await supabase.auth.signOut();
+    return {
+      ok: false as const,
+      error: "У этого аккаунта нет доступа к CRM.",
+    };
+  }
+
   return { ok: true as const };
 }
 
@@ -191,13 +217,13 @@ export async function logoutAdminAction() {
   if (!isSupabaseConfigured()) {
     const cookieStore = await cookies();
     cookieStore.delete(DEMO_ADMIN_COOKIE);
-    redirect("/admin/login");
+    redirect("/cms-access");
   }
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     await supabase.auth.signOut();
   }
-  redirect("/admin/login");
+  redirect("/cms-access");
 }
 
 // =============================================================================

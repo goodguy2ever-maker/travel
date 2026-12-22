@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/lib/utils";
 
 const PUBLIC_ALLOW = ["/", "/ru/", "/uz/", "/en/", "/llms.txt", "/sitemap.xml"];
-const PRIVATE_DISALLOW = ["/admin", "/admin/", "/crm", "/crm/", "/api/"];
+const PRIVATE_DISALLOW = ["/admin", "/admin/", "/cms-access", "/crm", "/crm/", "/api/"];
 
 const AI_SEARCH_CRAWLERS = [
   "GPTBot",

@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { DEMO_ADMIN_COOKIE } from "@/lib/auth/rbac";
 import { requireCrmStaff } from "@/lib/auth/session";
 import { canStaffViewDeal } from "@/lib/data/crm-queries";
 import {
@@ -43,6 +45,19 @@ export async function setCrmLocaleAction(locale: "ru" | "uz") {
   revalidatePath("/crm/customers");
   revalidatePath("/crm/departures");
   revalidatePath("/crm/integrations");
+}
+
+export async function logoutCrmAction() {
+  if (!isSupabaseConfigured()) {
+    const cookieStore = await cookies();
+    cookieStore.delete(DEMO_ADMIN_COOKIE);
+    redirect("/crm/login");
+  }
+  const supabase = await createServerSupabaseClient();
+  if (supabase) {
+    await supabase.auth.signOut();
+  }
+  redirect("/crm/login");
 }
 
 export async function createCrmDealAction(input: {

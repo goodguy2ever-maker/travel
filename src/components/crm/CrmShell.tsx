@@ -15,8 +15,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { logoutAdminAction } from "@/lib/actions/admin";
-import { setCrmLocaleAction } from "@/lib/actions/crm";
+import { logoutCrmAction, setCrmLocaleAction } from "@/lib/actions/crm";
 import type { StaffSession } from "@/lib/auth/rbac";
 import { getCrmDictionary, type CrmLocale } from "@/lib/i18n/crm-dict";
 
@@ -153,7 +152,7 @@ export function CrmShell({
             <ExternalLink className="h-3.5 w-3.5" />
             /payment
           </Link>
-          <form action={logoutAdminAction}>
+          <form action={logoutCrmAction}>
             <button
               type="submit"
               className="inline-flex items-center gap-1.5 text-xs text-red-300 hover:text-red-200 cursor-pointer"
