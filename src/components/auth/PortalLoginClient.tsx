@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Briefcase, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Briefcase, Loader2, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { loginAdminAction } from "@/lib/actions/admin";
 import { Button, Input, Select } from "@/components/ui/primitives";
@@ -16,7 +16,8 @@ const PORTAL_META = {
     subtitle: "Управление турами, контентом и администрированием",
     emailPlaceholder: "operator@dilrabo.com",
     submitLabel: "Войти в Админ-панель",
-    submittingLabel: "Вход в CMS...",
+    submittingLabel: "Проверка доступа...",
+    redirectingLabel: "Открываем Админ-панель...",
     successToast: "Добро пожаловать в Dilrabo CMS",
     defaultTarget: "/admin",
   },
@@ -26,7 +27,8 @@ const PORTAL_META = {
     subtitle: "Отдел продаж / Sotuv bo‘limi",
     emailPlaceholder: "manager@dilrabo.com",
     submitLabel: "Войти в CRM / Kirish",
-    submittingLabel: "Вход в CRM...",
+    submittingLabel: "Проверка... / Tekshirilmoqda...",
+    redirectingLabel: "Открываем CRM / CRM ochilmoqda...",
     successToast: "Добро пожаловать в Dilrabo CRM",
     defaultTarget: "/crm",
   },
@@ -46,12 +48,15 @@ export function PortalLoginClient({
   const isCms = portal === "cms";
 
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [demoRole, setDemoRole] = useState<AppRole>(isCms ? "admin" : "manager");
+  const busy = loading || redirecting;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setLoading(true);
     try {
       const res = await loginAdminAction(
@@ -59,18 +64,22 @@ export function PortalLoginClient({
       );
       if (!res.ok) {
         toast.error(res.error);
+        setLoading(false);
         return;
       }
+      setLoading(false);
+      setRedirecting(true);
       toast.success(meta.successToast);
       const allowedPrefix = isCms ? "/admin" : "/crm";
       const target =
         nextPath && nextPath.startsWith(allowedPrefix) && !nextPath.startsWith("//")
           ? nextPath
           : meta.defaultTarget;
-      router.push(target);
-      router.refresh();
-    } finally {
+      router.replace(target);
+    } catch {
+      toast.error("Ошибка соединения. Попробуйте ещё раз.");
       setLoading(false);
+      setRedirecting(false);
     }
   }
 
@@ -85,10 +94,28 @@ export function PortalLoginClient({
       <div
         className={
           isCms
-            ? "w-full max-w-md rounded-2xl border border-[#C6A66B]/30 bg-[#101D2C] p-8 text-[#F8F7F3] shadow-2xl space-y-6"
-            : "w-full max-w-md rounded-2xl border border-[#E9EAEC] bg-white p-8 text-[#222831] shadow-xl space-y-6"
+            ? "relative overflow-hidden w-full max-w-md rounded-2xl border border-[#C6A66B]/30 bg-[#101D2C] p-8 text-[#F8F7F3] shadow-2xl space-y-6"
+            : "relative overflow-hidden w-full max-w-md rounded-2xl border border-[#E9EAEC] bg-white p-8 text-[#222831] shadow-xl space-y-6"
         }
       >
+        {busy && (
+          <div
+            aria-hidden="true"
+            className={
+              isCms
+                ? "absolute inset-x-0 top-0 h-1 bg-white/10 overflow-hidden"
+                : "absolute inset-x-0 top-0 h-1 bg-[#090F43]/10 overflow-hidden"
+            }
+          >
+            <div
+              className={
+                isCms
+                  ? "h-full w-1/2 animate-pulse bg-[#C6A66B]"
+                  : "h-full w-1/2 animate-pulse bg-[#090F43]"
+              }
+            />
+          </div>
+        )}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <span
@@ -242,10 +269,18 @@ export function PortalLoginClient({
                 ? "w-full bg-[#C6A66B] text-[#101D2C] hover:bg-[#d5b87e] font-semibold"
                 : "w-full bg-[#090F43] text-white hover:bg-[#131D63] font-semibold"
             }
-            disabled={loading}
+            disabled={busy}
           >
-            <Lock className="h-4 w-4" />
-            {loading ? meta.submittingLabel : meta.submitLabel}
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Lock className="h-4 w-4" />
+            )}
+            {redirecting
+              ? meta.redirectingLabel
+              : loading
+                ? meta.submittingLabel
+                : meta.submitLabel}
           </Button>
         </form>
       </div>

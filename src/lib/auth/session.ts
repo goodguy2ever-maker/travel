@@ -64,22 +64,21 @@ export const getCurrentStaff = cache(async (): Promise<StaffSession | null> => {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return null;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
 
-  if (!user) return null;
+  if (claimsError || !userId) return null;
 
   const [profileRes, roleRes] = await Promise.all([
     supabase
       .from("users")
       .select("id, email, full_name, is_active, crm_enabled, crm_role, branch_code, can_export_crm")
-      .eq("id", user.id)
+      .eq("id", userId)
       .maybeSingle(),
     supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .maybeSingle(),
   ]);
 
@@ -99,7 +98,7 @@ export const getCurrentStaff = cache(async (): Promise<StaffSession | null> => {
     const legacy = await supabase
       .from("users")
       .select("id, email, full_name, is_active")
-      .eq("id", user.id)
+      .eq("id", userId)
       .maybeSingle();
     profile = legacy.data;
   }
