@@ -1,4 +1,3 @@
-import { pickTranslation } from "@/lib/i18n/config";
 import { getSiteUrl } from "@/lib/utils";
 import type {
   DestinationTranslation,

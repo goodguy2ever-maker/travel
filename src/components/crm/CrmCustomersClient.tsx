@@ -39,7 +39,7 @@ export function CrmCustomersClient({
         </div>
 
         {canExport && (
-          <a href="/api/admin/requests/export">
+          <a href="/api/admin/requests/export" download="dilrabo-crm-customers.csv">
             <Button variant="outline" size="sm">
               <Download className="h-4 w-4" />
               {dict.customers.exportCsv}
