@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Save } from "lucide-react";
+import { ImagePlus, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { updateContentCmsAction } from "@/lib/actions/admin";
+import { updateContentCmsAction, uploadTourImageAction } from "@/lib/actions/admin";
 import { Button, Input, Textarea } from "@/components/ui/primitives";
 import type { BannerRecord, Locale, SiteSettingsMap } from "@/types/database";
 
@@ -18,6 +18,7 @@ export function ContentCmsClient({
   const router = useRouter();
   const [locale, setLocale] = useState<Locale>("ru");
   const [saving, setSaving] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [banner, setBanner] = useState({
     image_url: initialBanner.image_url,
     title_ru: initialBanner.title_ru ?? "",
@@ -42,6 +43,26 @@ export function ContentCmsClient({
       router.refresh();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleBannerUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingBanner(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await uploadTourImageAction(fd);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setBanner((prev) => ({ ...prev, image_url: res.url }));
+      toast.success("Изображение баннера загружено. Нажмите «Сохранить изменения».");
+    } finally {
+      setUploadingBanner(false);
     }
   }
 
@@ -84,12 +105,57 @@ export function ContentCmsClient({
           </div>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium">URL изображения баннера</label>
-          <Input
-            value={banner.image_url}
-            onChange={(e) => setBanner({ ...banner, image_url: e.target.value })}
-          />
+        <div className="space-y-3">
+          <label className="block text-xs font-medium">Изображение главного баннера</label>
+          <div className="flex flex-wrap items-center gap-4">
+            {banner.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={banner.image_url}
+                alt="Hero banner preview"
+                className="h-24 w-44 rounded-xl border border-[#101D2C]/15 object-cover bg-[#F8F7F3]"
+              />
+            ) : (
+              <div className="flex h-24 w-44 items-center justify-center rounded-xl border border-dashed border-[#101D2C]/20 bg-[#F8F7F3] text-xs text-[#222831]/55">
+                Нет изображения
+              </div>
+            )}
+            <div className="flex-1 min-w-[220px] space-y-2">
+              <label
+                className={`inline-flex items-center gap-2 rounded-xl border border-[#101D2C]/20 bg-[#F8F7F3] px-4 py-2.5 text-sm font-medium text-[#101D2C] transition hover:bg-[#E9EAEC] ${
+                  uploadingBanner ? "pointer-events-none opacity-60" : "cursor-pointer"
+                }`}
+              >
+                {uploadingBanner ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ImagePlus className="h-4 w-4" />
+                )}
+                <span>
+                  {uploadingBanner
+                    ? "Загрузка..."
+                    : banner.image_url
+                      ? "Загрузить другое фото"
+                      : "Загрузить фото баннера"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  className="hidden"
+                  onChange={handleBannerUpload}
+                />
+              </label>
+              <p className="text-[11px] text-[#222831]/60">
+                JPG, PNG, WebP или AVIF до 5 МБ (загружается в облако автоматически).
+              </p>
+              <Input
+                value={banner.image_url}
+                onChange={(e) => setBanner({ ...banner, image_url: e.target.value })}
+                placeholder="Или вставьте ссылку на изображение"
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
         </div>
 
         <div>

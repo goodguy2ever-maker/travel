@@ -13,6 +13,7 @@ import { checkRateLimit, validateImageUpload } from "@/lib/security/rate-limit";
 import { slugify } from "@/lib/utils";
 import { loadDemoStore } from "@/lib/data/demo-loader";
 import { recordActivity } from "@/lib/data/activity";
+import { extractDocxParagraphs, parseTourFromDocxLines } from "@/lib/tours/docx-import";
 import type {
   AppRole,
   BranchCode,
@@ -588,6 +589,38 @@ export async function uploadTourImageAction(formData: FormData) {
 
   const { data } = supabase.storage.from("tour-media").getPublicUrl(path);
   return { ok: true as const, url: data.publicUrl, storagePath: path };
+}
+
+export async function parseTourDocxAction(formData: FormData) {
+  await requireStaff(["admin", "content_manager"]);
+  const file = formData.get("file") as File | null;
+  if (!file) return { ok: false as const, error: "Файл не выбран." };
+  if (file.size > 10 * 1024 * 1024) {
+    return { ok: false as const, error: "Максимальный размер Word-файла — 10 МБ." };
+  }
+  const lowerName = file.name.toLowerCase();
+  if (!lowerName.endsWith(".docx")) {
+    return {
+      ok: false as const,
+      error: lowerName.endsWith(".doc")
+        ? "Формат .doc не поддерживается. Пересохраните файл как .docx."
+        : "Загрузите документ Word в формате .docx.",
+    };
+  }
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const lines = extractDocxParagraphs(buffer);
+    if (lines.length === 0) {
+      return { ok: false as const, error: "В документе не найден текст для импорта." };
+    }
+    const parsed = parseTourFromDocxLines(lines);
+    return { ok: true as const, data: parsed };
+  } catch (err) {
+    return {
+      ok: false as const,
+      error: err instanceof Error ? err.message : "Не удалось прочитать Word-файл.",
+    };
+  }
 }
 
 // =============================================================================

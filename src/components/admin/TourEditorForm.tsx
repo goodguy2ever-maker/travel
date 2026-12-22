@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Save, Trash2, Upload } from "lucide-react";
+import { FileText, Loader2, Plus, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { uploadTourImageAction, upsertTourAction } from "@/lib/actions/admin";
+import {
+  parseTourDocxAction,
+  uploadTourImageAction,
+  upsertTourAction,
+} from "@/lib/actions/admin";
 import { pickTranslation } from "@/lib/i18n/config";
 import { slugify } from "@/lib/utils";
 import { Button, Input, Select, Textarea } from "@/components/ui/primitives";
@@ -48,6 +52,7 @@ export function TourEditorForm({
   const router = useRouter();
   const [activeLocale, setActiveLocale] = useState<Locale>("ru");
   const [saving, setSaving] = useState(false);
+  const [importingDocx, setImportingDocx] = useState(false);
 
   const [slug, setSlug] = useState(initialTour?.slug ?? "");
   const [destinationId, setDestinationId] = useState(initialTour?.destination_id ?? "");
@@ -159,6 +164,51 @@ export function TourEditorForm({
     toast.success("Изображение загружено");
   }
 
+  async function handleDocxImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImportingDocx(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await parseTourDocxAction(fd);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      const d = res.data;
+      if (!slug && d.slugSuggestion) setSlug(d.slugSuggestion);
+      if (d.days != null) setDays(String(d.days));
+      if (d.nights != null) setNights(String(d.nights));
+      if (d.basePrice != null && d.basePrice > 0) {
+        setPriceOnRequest(false);
+        setBasePrice(String(d.basePrice));
+      }
+      if (d.currency) setCurrency(d.currency);
+      if (d.hotelName) setHotelName(d.hotelName);
+      if (d.hotelCategory) setHotelCategory(d.hotelCategory);
+      if (d.mealPlan) setMealPlan(d.mealPlan);
+
+      updateTr({
+        ...(d.title ? { title: d.title } : {}),
+        ...(d.city ? { city: d.city } : {}),
+        ...(d.shortDescription ? { short_description: d.shortDescription } : {}),
+        ...(d.fullDescription ? { full_description: d.fullDescription } : {}),
+        ...(d.includedItems.length > 0 ? { included_items: d.includedItems } : {}),
+        ...(d.excludedItems.length > 0 ? { excluded_items: d.excludedItems } : {}),
+        ...(d.itinerary.length > 0 ? { itinerary: d.itinerary } : {}),
+        ...(d.additionalConditions ? { additional_conditions: d.additionalConditions } : {}),
+      });
+
+      toast.success(
+        `Извлечено из Word (${activeLocale.toUpperCase()}): ${d.itinerary.length} дн., ${d.includedItems.length} включено`
+      );
+    } finally {
+      setImportingDocx(false);
+    }
+  }
+
   function addImageByUrl() {
     if (!newImgUrl.trim()) return;
     setImages((prev) => [
@@ -236,10 +286,32 @@ export function TourEditorForm({
             Заполните переводы на RU / UZ / EN и параметры публикации.
           </p>
         </div>
-        <Button type="submit" variant="gold" size="lg" disabled={saving}>
-          <Save className="h-4 w-4" />
-          {saving ? "Сохранение..." : "Сохранить тур"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <label
+            className={`inline-flex items-center gap-2 rounded-xl border border-[#101D2C]/20 bg-white px-4 py-2.5 text-sm font-medium text-[#101D2C] shadow-sm transition hover:bg-[#F8F7F3] ${
+              importingDocx ? "pointer-events-none opacity-60" : "cursor-pointer"
+            }`}
+          >
+            {importingDocx ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileText className="h-4 w-4 text-[#090F43]" />
+            )}
+            <span>
+              {importingDocx ? "Разбор Word (.docx)..." : "Загрузить из Word (.docx)"}
+            </span>
+            <input
+              type="file"
+              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="hidden"
+              onChange={handleDocxImport}
+            />
+          </label>
+          <Button type="submit" variant="gold" size="lg" disabled={saving}>
+            <Save className="h-4 w-4" />
+            {saving ? "Сохранение..." : "Сохранить тур"}
+          </Button>
+        </div>
       </div>
 
       {/* Core Settings */}
