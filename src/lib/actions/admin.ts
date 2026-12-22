@@ -218,13 +218,13 @@ export async function logoutAdminAction() {
   if (!isSupabaseConfigured()) {
     const cookieStore = await cookies();
     cookieStore.delete(DEMO_ADMIN_COOKIE);
-    redirect("/cms-access");
+    redirect("/admin/login");
   }
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     await supabase.auth.signOut();
   }
-  redirect("/cms-access");
+  redirect("/admin/login");
 }
 
 // =============================================================================

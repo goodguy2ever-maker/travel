@@ -126,7 +126,7 @@ export const getCurrentStaff = cache(async (): Promise<StaffSession | null> => {
 export async function requireStaff(allowedRoles?: AppRole[]): Promise<StaffSession> {
   const session = await getCurrentStaff();
   if (!session) {
-    redirect("/cms-access");
+    redirect("/admin/login");
   }
   if (allowedRoles && !allowedRoles.includes(session.role)) {
     redirect("/admin?forbidden=1");

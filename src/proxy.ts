@@ -33,11 +33,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Admin & CRM routes: enforce noindex, security headers & staff auth guard
-  if (
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/crm") ||
-    pathname === "/cms-access"
-  ) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/crm")) {
     const applyAdminHeaders = (res: NextResponse) => {
       res.headers.set("X-Robots-Tag", "noindex, nofollow");
       res.headers.set("X-Frame-Options", "DENY");
@@ -48,12 +44,7 @@ export async function proxy(request: NextRequest) {
 
     let response = applyAdminHeaders(NextResponse.next({ request }));
 
-    // Conceal legacy /admin/login endpoint so CMS login lives only at /cms-access
-    if (pathname === "/admin/login") {
-      return applyAdminHeaders(new NextResponse("Not Found", { status: 404 }));
-    }
-
-    if (pathname === "/cms-access" || pathname === "/crm/login") {
+    if (pathname === "/admin/login" || pathname === "/crm/login") {
       return response;
     }
 
@@ -65,7 +56,7 @@ export async function proxy(request: NextRequest) {
           loginUrl.searchParams.set("next", pathname);
         }
       } else {
-        loginUrl.pathname = "/cms-access";
+        loginUrl.pathname = "/admin/login";
         if (pathname !== "/admin") {
           loginUrl.searchParams.set("next", pathname);
         }
