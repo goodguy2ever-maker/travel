@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Download, MessageSquarePlus, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -37,7 +36,6 @@ export function RequestsManagerClient({
   notesByRequest: Record<string, RequestNoteRecord[]>;
   managers: StaffUserRecord[];
 }) {
-  const router = useRouter();
   const dict = getDictionary("ru");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -64,14 +62,12 @@ export function RequestsManagerClient({
     const res = await updateRequestStatusAction(id, status);
     if (!res.ok) return toast.error(res.error);
     toast.success("Статус заявки обновлён");
-    router.refresh();
   }
 
   async function handleAssign(id: string, managerId: string) {
     const res = await assignRequestManagerAction(id, managerId || null);
     if (!res.ok) return toast.error(res.error);
     toast.success("Ответственный назначен");
-    router.refresh();
   }
 
   async function handleAddNote(e: React.FormEvent) {
@@ -81,7 +77,6 @@ export function RequestsManagerClient({
     if (!res.ok) return toast.error(res.error);
     setNoteDraft("");
     toast.success("Заметка добавлена");
-    router.refresh();
   }
 
   return (

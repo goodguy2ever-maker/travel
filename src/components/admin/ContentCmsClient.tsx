@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { updateContentCmsAction, uploadTourImageAction } from "@/lib/actions/admin";
@@ -15,7 +14,6 @@ export function ContentCmsClient({
   initialBanner: BannerRecord;
   initialSettings: SiteSettingsMap;
 }) {
-  const router = useRouter();
   const [locale, setLocale] = useState<Locale>("ru");
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
@@ -40,7 +38,6 @@ export function ContentCmsClient({
       const res = await updateContentCmsAction({ banner, contacts });
       if (!res.ok) return toast.error(res.error);
       toast.success("Контент сайта обновлён");
-      router.refresh();
     } finally {
       setSaving(false);
     }

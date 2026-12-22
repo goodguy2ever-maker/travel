@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Archive, CheckCircle2, Copy, Edit, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -22,7 +21,6 @@ export function ToursManagerClient({
   tours: TourRecord[];
   role: AppRole;
 }) {
-  const router = useRouter();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
@@ -43,14 +41,12 @@ export function ToursManagerClient({
     const res = await updateTourStatusAction(id, status);
     if (!res.ok) return toast.error(res.error);
     toast.success(`Статус обновлён: ${status}`);
-    router.refresh();
   }
 
   async function handleDuplicate(id: string) {
     const res = await duplicateTourAction(id);
     if (!res.ok) return toast.error(res.error);
     toast.success("Тур дублирован в черновики");
-    router.refresh();
   }
 
   async function handleDelete(id: string) {
@@ -58,7 +54,6 @@ export function ToursManagerClient({
     const res = await deleteTourAction(id);
     if (!res.ok) return toast.error(res.error);
     toast.success("Тур удалён");
-    router.refresh();
   }
 
   return (

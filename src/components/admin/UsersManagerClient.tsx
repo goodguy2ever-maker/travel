@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Lock, Shield, UserPlus } from "lucide-react";
+import { Loader2, Lock, Shield, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { createStaffUserAction, updateStaffUserAction } from "@/lib/actions/admin";
 import { Badge, Button, Input, Select } from "@/components/ui/primitives";
@@ -21,8 +20,11 @@ export function UsersManagerClient({
   logs: ActivityLogRecord[];
   crmMigrationPending?: boolean;
 }) {
-  const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
+  const [optimisticOverrides, setOptimisticOverrides] = useState<
+    Record<string, Partial<Pick<StaffUserRecord, "role" | "is_active" | "can_export_crm">>>
+  >({});
   const [newStaff, setNewStaff] = useState({
     full_name: "",
     email: "",
@@ -39,25 +41,52 @@ export function UsersManagerClient({
       can_export_crm: boolean;
     }>
   ) {
-    const nextRole = patch.role ?? u.role ?? "manager";
-    const nextActive = patch.is_active ?? u.is_active;
+    const merged = { ...u, ...optimisticOverrides[u.id] };
+    const nextRole = patch.role ?? merged.role ?? "manager";
+    const nextActive = patch.is_active ?? merged.is_active;
     const nextCrmEnabled = nextRole !== "content_manager";
     const nextCrmRole =
       nextRole === "admin" ? "director" : nextRole === "manager" ? "manager" : "none";
     const nextBranch = nextRole === "admin" ? "all" : "fergana";
     const nextExport =
       patch.can_export_crm ??
-      (patch.role ? nextRole === "admin" : (u.can_export_crm ?? nextRole === "admin"));
+      (patch.role ? nextRole === "admin" : (merged.can_export_crm ?? nextRole === "admin"));
 
-    const res = await updateStaffUserAction(u.id, nextRole, nextActive, {
-      crm_enabled: nextCrmEnabled,
-      crm_role: nextCrmRole,
-      branch_code: nextBranch,
-      can_export_crm: nextExport,
-    });
-    if (!res.ok) return toast.error(res.error);
-    toast.success("Права сотрудника обновлены");
-    router.refresh();
+    setOptimisticOverrides((prev) => ({
+      ...prev,
+      [u.id]: {
+        role: nextRole,
+        is_active: nextActive,
+        can_export_crm: nextExport,
+      },
+    }));
+    setPendingIds((prev) => ({ ...prev, [u.id]: true }));
+
+    try {
+      const res = await updateStaffUserAction(u.id, nextRole, nextActive, {
+        crm_enabled: nextCrmEnabled,
+        crm_role: nextCrmRole,
+        branch_code: nextBranch,
+        can_export_crm: nextExport,
+      });
+      if (!res.ok) {
+        setOptimisticOverrides((prev) => {
+          const copy = { ...prev };
+          delete copy[u.id];
+          return copy;
+        });
+        return toast.error(res.error);
+      }
+      toast.success(
+        patch.is_active !== undefined
+          ? nextActive
+            ? "Сотрудник активирован"
+            : "Сотрудник отключён"
+          : "Права сотрудника обновлены"
+      );
+    } finally {
+      setPendingIds((prev) => ({ ...prev, [u.id]: false }));
+    }
   }
 
   async function handleCreateStaff(e: React.FormEvent) {
@@ -87,7 +116,6 @@ export function UsersManagerClient({
         role: "manager",
         can_export_crm: false,
       });
-      router.refresh();
     } finally {
       setCreating(false);
     }
@@ -201,7 +229,9 @@ export function UsersManagerClient({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#101D2C]/8">
-            {users.map((u) => {
+            {users.map((rawUser) => {
+              const u = { ...rawUser, ...optimisticOverrides[rawUser.id] };
+              const busy = Boolean(pendingIds[u.id]);
               const hasCrm = u.role === "admin" || u.role === "manager";
               return (
                 <tr key={u.id}>
@@ -215,6 +245,7 @@ export function UsersManagerClient({
                   <td className="px-5 py-4 w-64">
                     <Select
                       value={u.role ?? "manager"}
+                      disabled={busy}
                       onChange={(e) =>
                         handleStaffUpdate(u, { role: e.target.value as AppRole })
                       }
@@ -236,27 +267,44 @@ export function UsersManagerClient({
                   <td className="px-5 py-4">
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() =>
                         handleStaffUpdate(u, { can_export_crm: !(u.can_export_crm ?? false) })
                       }
-                      className="cursor-pointer inline-flex items-center gap-1"
-                      title="Защита клиентской базы от выгрузки"
+                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                        u.can_export_crm
+                          ? "border-[#090F43]/25 bg-[#090F43]/8 text-[#090F43] hover:bg-[#090F43]/15"
+                          : "border-[#101D2C]/15 bg-[#F8F7F3] text-[#222831]/70 hover:bg-[#E9EAEC]"
+                      } cursor-pointer disabled:opacity-60`}
+                      title="Нажмите, чтобы разрешить или запретить экспорт CSV"
                     >
-                      <Badge variant={u.can_export_crm ? "success" : "default"}>
-                        <Lock className="mr-1 h-3 w-3" />
-                        {u.can_export_crm ? "Разрешён" : "Запрещён"}
-                      </Badge>
+                      <Lock className="h-3 w-3" />
+                      <span>{u.can_export_crm ? "Разрешён" : "Запрещён"}</span>
                     </button>
                   </td>
                   <td className="px-5 py-4">
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() => handleStaffUpdate(u, { is_active: !u.is_active })}
-                      className="cursor-pointer"
+                      aria-pressed={u.is_active}
+                      title="Нажмите, чтобы активировать или отключить сотрудника"
+                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer disabled:opacity-60 ${
+                        u.is_active
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                          : "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
+                      }`}
                     >
-                      <Badge variant={u.is_active ? "success" : "danger"}>
-                        {u.is_active ? "Активен" : "Отключён"}
-                      </Badge>
+                      {busy ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            u.is_active ? "bg-emerald-600" : "bg-red-500"
+                          }`}
+                        />
+                      )}
+                      <span>{u.is_active ? "Активен" : "Отключён"}</span>
                     </button>
                   </td>
                 </tr>

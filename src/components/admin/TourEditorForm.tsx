@@ -269,7 +269,6 @@ export function TourEditorForm({
 
       toast.success("Тур сохранён");
       router.push("/admin/tours");
-      router.refresh();
     } finally {
       setSaving(false);
     }
