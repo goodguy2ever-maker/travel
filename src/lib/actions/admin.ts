@@ -1061,7 +1061,7 @@ export async function createStaffUserAction(input: {
       : data.role === "manager" && crmEnabled
         ? "manager"
         : "none");
-  const branchCode: BranchCode = input.branch_code ?? (data.role === "admin" ? "all" : "tashkent");
+  const branchCode: BranchCode = input.branch_code ?? (data.role === "admin" ? "all" : "fergana");
   const canExportCrm =
     typeof input.can_export_crm === "boolean" ? input.can_export_crm : data.role === "admin";
 

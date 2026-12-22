@@ -15,15 +15,8 @@ import type {
 
 export function canStaffViewDeal(staff: StaffSession, deal: RequestRecord): boolean {
   if (staff.role === "admin" || staff.crmRole === "director") return true;
-  if (staff.crmRole === "branch_head") {
-    if (staff.branchCode === "all") return true;
-    return !deal.branch_code || deal.branch_code === staff.branchCode || deal.assigned_to === staff.userId;
-  }
-  // Regular manager: assigned deals OR unclaimed new leads
-  return (
-    deal.assigned_to === staff.userId ||
-    (!deal.assigned_to && deal.status === "new" && (!deal.branch_code || staff.branchCode === "all" || deal.branch_code === staff.branchCode))
-  );
+  // Sales manager sees assigned deals and new incoming leads
+  return deal.assigned_to === staff.userId || (!deal.assigned_to && deal.status === "new");
 }
 
 export async function getCrmWorkspaceData(): Promise<{

@@ -2,19 +2,23 @@
 
 import { useState } from "react";
 import { Download, Search, Users } from "lucide-react";
+import { getCrmDictionary, type CrmLocale } from "@/lib/i18n/crm-dict";
 import { Button, Input } from "@/components/ui/primitives";
 import type { CustomerRecord } from "@/types/database";
 
 export function CrmCustomersClient({
+  locale,
   customers,
   requestCounts,
   canExport,
 }: {
+  locale: CrmLocale;
   customers: CustomerRecord[];
   requestCounts: Record<string, number>;
   canExport: boolean;
 }) {
   const [search, setSearch] = useState("");
+  const dict = getCrmDictionary(locale);
 
   const filtered = customers.filter((c) => {
     if (!search.trim()) return true;
@@ -27,10 +31,10 @@ export function CrmCustomersClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#101D2C]">
-            Клиентская база CRM
+            {dict.customers.title}
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-[#222831]/65">
-            Автоматически формируется по заявкам и защищена правами доступа филиала.
+            {dict.customers.subtitle}
           </p>
         </div>
 
@@ -38,7 +42,7 @@ export function CrmCustomersClient({
           <a href="/api/admin/requests/export">
             <Button variant="outline" size="sm">
               <Download className="h-4 w-4" />
-              Экспорт CSV
+              {dict.customers.exportCsv}
             </Button>
           </a>
         )}
@@ -48,7 +52,7 @@ export function CrmCustomersClient({
         <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#222831]/40" />
         <Input
           className="pl-9 h-10 text-xs"
-          placeholder="Поиск по имени, телефону или email..."
+          placeholder={dict.customers.searchPlaceholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -58,11 +62,11 @@ export function CrmCustomersClient({
         <table className="w-full text-left text-xs">
           <thead className="border-b border-[#101D2C]/10 bg-[#FAF8F5] text-[#222831]/65 uppercase">
             <tr>
-              <th className="px-4 py-3">Клиент</th>
-              <th className="px-4 py-3">Телефон</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Сделок</th>
-              <th className="px-4 py-3">Первый контакт</th>
+              <th className="px-4 py-3">{dict.customers.colClient}</th>
+              <th className="px-4 py-3">{dict.customers.colPhone}</th>
+              <th className="px-4 py-3">{dict.customers.colEmail}</th>
+              <th className="px-4 py-3">{dict.customers.colDeals}</th>
+              <th className="px-4 py-3">{dict.customers.colFirstContact}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#101D2C]/8">
@@ -85,7 +89,7 @@ export function CrmCustomersClient({
             {filtered.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-[#222831]/55">
-                  Клиенты не найдены.
+                  {dict.customers.empty}
                 </td>
               </tr>
             )}

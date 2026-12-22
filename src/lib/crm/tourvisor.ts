@@ -69,7 +69,7 @@ export async function readTourvisorIntegrationConfig(): Promise<{
       config: {
         tourvisor_crm_api_key: envKey,
         webhook_secret: envSecret || "demo-tourvisor-webhook",
-        default_branch_code: "tashkent",
+        default_branch_code: "fergana",
       },
       migrationPending: false,
     };
@@ -94,7 +94,7 @@ export async function readTourvisorIntegrationConfig(): Promise<{
       config: {
         tourvisor_crm_api_key: envKey,
         webhook_secret: envSecret,
-        default_branch_code: "tashkent",
+        default_branch_code: "fergana",
       },
       migrationPending: true,
     };

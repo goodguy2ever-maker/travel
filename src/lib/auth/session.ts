@@ -135,6 +135,11 @@ export async function requireStaff(allowedRoles?: AppRole[]): Promise<StaffSessi
   return session;
 }
 
+export async function getCrmLocale(): Promise<"ru" | "uz"> {
+  const cookieStore = await cookies();
+  return cookieStore.get("sh_crm_locale")?.value === "uz" ? "uz" : "ru";
+}
+
 export async function requireCrmStaff(allowedCrmRoles?: CrmRole[]): Promise<StaffSession> {
   const session = await getCurrentStaff();
   if (!session) {

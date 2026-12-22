@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireCrmStaff } from "@/lib/auth/session";
+import { getCrmLocale, requireCrmStaff } from "@/lib/auth/session";
 import { CrmShell } from "@/components/crm/CrmShell";
 
 export const metadata: Metadata = {
@@ -15,6 +15,10 @@ export default async function CrmRootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const staff = await requireCrmStaff();
-  return <CrmShell staff={staff}>{children}</CrmShell>;
+  const [staff, locale] = await Promise.all([requireCrmStaff(), getCrmLocale()]);
+  return (
+    <CrmShell staff={staff} locale={locale}>
+      {children}
+    </CrmShell>
+  );
 }

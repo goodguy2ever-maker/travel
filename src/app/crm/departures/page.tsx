@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, Plane } from "lucide-react";
+import { getCrmLocale } from "@/lib/auth/session";
 import { getCrmWorkspaceData, isPassportExpiringSoon } from "@/lib/data/crm-queries";
-import { BRANCH_LABELS } from "@/lib/auth/rbac";
+import { getCrmDictionary } from "@/lib/i18n/crm-dict";
 import { formatMoney } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
 
 export const dynamic = "force-dynamic";
 
 export default async function CrmDeparturesPage() {
-  const { deals, travelersByRequest } = await getCrmWorkspaceData();
+  const [{ deals, travelersByRequest }, locale] = await Promise.all([
+    getCrmWorkspaceData(),
+    getCrmLocale(),
+  ]);
+  const dict = getCrmDictionary(locale);
 
   const upcoming = deals
     .filter((d) => d.status !== "rejected" && (d.departure_date || d.preferred_date))
@@ -29,27 +34,26 @@ export default async function CrmDeparturesPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#101D2C]">
-            Контроль вылетов и задач
+            {dict.departures.title}
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-[#222831]/65">
-            Ближайшие заезды туристов, проверка паспортов и напоминания менеджеров.
+            {dict.departures.subtitle}
           </p>
         </div>
         <Link
           href="/crm"
           className="text-xs font-semibold text-[#D94436] hover:underline"
         >
-          ← Вернуться в воронку
+          {dict.departures.backToPipeline}
         </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Upcoming Departures */}
         <section className="lg:col-span-7 rounded-xl border border-[#101D2C]/10 bg-white p-5 space-y-4">
           <div className="flex items-center gap-2">
             <Plane className="h-4 w-4 text-[#090F43]" />
             <h2 className="font-display text-lg font-bold text-[#101D2C]">
-              Предстоящие вылеты и туры ({upcoming.length})
+              {dict.departures.upcomingTitle} ({upcoming.length})
             </h2>
           </div>
 
@@ -80,7 +84,7 @@ export default async function CrmDeparturesPage() {
                       {passportWarn && (
                         <Badge variant="danger">
                           <AlertTriangle className="mr-1 h-3 w-3" />
-                          Паспорт &lt; 6 мес.
+                          {dict.pipeline.passportShortWarn}
                         </Badge>
                       )}
                     </div>
@@ -88,18 +92,19 @@ export default async function CrmDeparturesPage() {
                       {d.tourvisor_payload?.hotel ??
                         d.tour_title ??
                         d.target_destination ??
-                        "—"}{" "}
-                      • {BRANCH_LABELS[d.branch_code ?? "tashkent"]}
+                        "—"}
                     </p>
                   </div>
 
                   <div className="text-right tabular-nums">
                     <p className="font-semibold text-[#101D2C]">
-                      Туристов: {d.tourists_count} (паспортов: {travelers.length})
+                      {dict.departures.touristsLabel}: {d.tourists_count} (
+                      {dict.departures.passportsLabel}: {travelers.length})
                     </p>
                     {debt > 0 && Number(d.sale_price ?? 0) > 0 && (
                       <p className="text-[#D94436] font-semibold">
-                        Долг: {formatMoney(debt, d.currency ?? "USD", "ru")}
+                        {dict.pipeline.debtPrefix}:{" "}
+                        {formatMoney(debt, d.currency ?? "USD", locale)}
                       </p>
                     )}
                   </div>
@@ -108,18 +113,17 @@ export default async function CrmDeparturesPage() {
             })}
             {upcoming.length === 0 && (
               <p className="py-6 text-center text-xs text-[#222831]/55">
-                Нет сделок с указанной датой вылета.
+                {dict.departures.emptyUpcoming}
               </p>
             )}
           </div>
         </section>
 
-        {/* Manager Follow-ups */}
         <section className="lg:col-span-5 rounded-xl border border-[#101D2C]/10 bg-white p-5 space-y-4">
           <div className="flex items-center gap-2">
             <CalendarClock className="h-4 w-4 text-[#D94436]" />
             <h2 className="font-display text-lg font-bold text-[#101D2C]">
-              Задачи и звонки ({followUps.length})
+              {dict.departures.tasksTitle} ({followUps.length})
             </h2>
           </div>
 
@@ -133,13 +137,13 @@ export default async function CrmDeparturesPage() {
                   </span>
                 </div>
                 <p className="text-[#222831]/70 tabular-nums">
-                  {d.phone} • {d.assigned_to_name ?? "Не назначен"}
+                  {d.phone} • {d.assigned_to_name ?? dict.pipeline.unassigned}
                 </p>
               </div>
             ))}
             {followUps.length === 0 && (
               <p className="py-6 text-center text-xs text-[#222831]/55">
-                Нет активных напоминаний. Укажите дату напоминания внутри карточки сделки.
+                {dict.departures.emptyTasks}
               </p>
             )}
           </div>

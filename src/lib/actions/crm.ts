@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -29,6 +30,19 @@ function revalidateCrmPaths() {
   revalidatePath("/admin");
   revalidatePath("/admin/requests");
   revalidatePath("/admin/customers");
+}
+
+export async function setCrmLocaleAction(locale: "ru" | "uz") {
+  const cookieStore = await cookies();
+  cookieStore.set("sh_crm_locale", locale, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+  revalidatePath("/crm");
+  revalidatePath("/crm/customers");
+  revalidatePath("/crm/departures");
+  revalidatePath("/crm/integrations");
 }
 
 export async function createCrmDealAction(input: {
