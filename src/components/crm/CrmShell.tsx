@@ -10,7 +10,6 @@ import {
   Kanban,
   LogOut,
   Menu,
-  PlugZap,
   ShieldCheck,
   Users,
   X,
@@ -34,16 +33,10 @@ export function CrmShell({
   const [switching, startSwitch] = useTransition();
   const dict = getCrmDictionary(locale);
 
-  const canManageIntegrations =
-    staff.role === "admin" || staff.crmRole === "director";
-
   const navLinks = [
     { href: "/crm", label: dict.nav.pipeline, icon: Kanban },
     { href: "/crm/customers", label: dict.nav.customers, icon: Users },
     { href: "/crm/departures", label: dict.nav.departures, icon: CalendarClock },
-    ...(canManageIntegrations
-      ? [{ href: "/crm/integrations", label: dict.nav.integrations, icon: PlugZap }]
-      : []),
   ];
 
   function handleLocaleChange(nextLocale: CrmLocale) {

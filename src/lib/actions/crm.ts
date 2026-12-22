@@ -31,7 +31,7 @@ function revalidateCrmPaths() {
   revalidatePath("/crm");
   revalidatePath("/crm/customers");
   revalidatePath("/crm/departures");
-  revalidatePath("/crm/integrations");
+  revalidatePath("/admin/integrations");
   revalidatePath("/admin");
   revalidatePath("/admin/requests");
   revalidatePath("/admin/customers");
@@ -47,7 +47,6 @@ export async function setCrmLocaleAction(locale: "ru" | "uz") {
   revalidatePath("/crm");
   revalidatePath("/crm/customers");
   revalidatePath("/crm/departures");
-  revalidatePath("/crm/integrations");
 }
 
 export async function logoutCrmAction() {
