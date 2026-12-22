@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Lock, Shield, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Shield, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { createStaffUserAction, updateStaffUserAction } from "@/lib/actions/admin";
 import { Badge, Button, Input, Select } from "@/components/ui/primitives";
@@ -21,6 +21,8 @@ export function UsersManagerClient({
   crmMigrationPending?: boolean;
 }) {
   const [creating, setCreating] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [unlockInputs, setUnlockInputs] = useState(false);
   const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
   const [optimisticOverrides, setOptimisticOverrides] = useState<
     Record<string, Partial<Pick<StaffUserRecord, "role" | "is_active" | "can_export_crm">>>
@@ -145,6 +147,7 @@ export function UsersManagerClient({
       {/* Add / Invite Staff Form */}
       <form
         onSubmit={handleCreateStaff}
+        autoComplete="off"
         className="rounded-2xl border border-[#101D2C]/10 bg-white p-6 space-y-4 shadow-sm"
       >
         <div className="flex items-center gap-2">
@@ -160,6 +163,10 @@ export function UsersManagerClient({
               Имя и фамилия *
             </label>
             <Input
+              name="staff_new_fullname"
+              autoComplete="off"
+              readOnly={!unlockInputs}
+              onFocus={() => setUnlockInputs(true)}
               required
               placeholder="Дилрабо Каримова"
               value={newStaff.full_name}
@@ -171,7 +178,11 @@ export function UsersManagerClient({
               Email для входа *
             </label>
             <Input
+              name="staff_new_email"
               type="email"
+              autoComplete="off"
+              readOnly={!unlockInputs}
+              onFocus={() => setUnlockInputs(true)}
               required
               placeholder="manager@dilrabo.com"
               value={newStaff.email}
@@ -182,14 +193,33 @@ export function UsersManagerClient({
             <label className="mb-1 block text-xs font-medium text-[#222831]/75">
               Временный пароль *
             </label>
-            <Input
-              type="password"
-              required
-              minLength={8}
-              placeholder="Минимум 8 символов"
-              value={newStaff.password}
-              onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
-            />
+            <div className="relative">
+              <Input
+                name="staff_new_password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                readOnly={!unlockInputs}
+                onFocus={() => setUnlockInputs(true)}
+                required
+                minLength={8}
+                placeholder="Минимум 8 символов"
+                className="pr-10"
+                value={newStaff.password}
+                onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-[#222831]/55 hover:text-[#101D2C] cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[#222831]/75">

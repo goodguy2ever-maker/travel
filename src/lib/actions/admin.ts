@@ -1163,6 +1163,7 @@ export async function createStaffUserAction(input: {
     };
   }
 
+  let userId: string | null = null;
   const { data: createdAuth, error: authErr } = await adminClient.auth.admin.createUser({
     email: data.email,
     password: data.password,
@@ -1170,12 +1171,32 @@ export async function createStaffUserAction(input: {
     user_metadata: { full_name: data.full_name },
   });
 
-  if (authErr || !createdAuth.user) {
+  if (createdAuth?.user) {
+    userId = createdAuth.user.id;
+  } else if (authErr?.message?.toLowerCase().includes("already been registered")) {
+    // Recover partial Auth-only accounts left over before DB grants were applied
+    const { data: listData } = await adminClient.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
+    });
+    const existing = listData?.users.find(
+      (u) => u.email?.toLowerCase() === data.email.toLowerCase()
+    );
+    if (existing) {
+      userId = existing.id;
+      await adminClient.auth.admin.updateUserById(userId, {
+        password: data.password,
+        email_confirm: true,
+        user_metadata: { full_name: data.full_name },
+      });
+    }
+  }
+
+  if (!userId) {
     return { ok: false as const, error: authErr?.message ?? "Failed to create Auth user" };
   }
 
-  const userId = createdAuth.user.id;
-  let { error: profileErr } = await adminClient.from("users").upsert({
+  const profilePayload = {
     id: userId,
     email: data.email,
     full_name: data.full_name,
@@ -1184,11 +1205,38 @@ export async function createStaffUserAction(input: {
     crm_role: crmRole,
     branch_code: branchCode,
     can_export_crm: canExportCrm,
-  });
+  };
+  const rolePayload = {
+    user_id: userId,
+    role: data.role,
+    assigned_by: staff.userId,
+  };
+
+  let { error: profileErr } = await adminClient.from("users").upsert(profilePayload);
+  let { error: roleErr } = await adminClient
+    .from("user_roles")
+    .upsert(rolePayload, { onConflict: "user_id" });
+
+  // Fallback to authenticated admin session if service_role lacks table GRANT in SQL
+  if (
+    profileErr?.message?.toLowerCase().includes("permission denied") ||
+    roleErr?.message?.toLowerCase().includes("permission denied")
+  ) {
+    const authedSupabase = await createServerSupabaseClient();
+    if (authedSupabase) {
+      const [pRes, rRes] = await Promise.all([
+        authedSupabase.from("users").upsert(profilePayload),
+        authedSupabase.from("user_roles").upsert(rolePayload, { onConflict: "user_id" }),
+      ]);
+      profileErr = pRes.error;
+      roleErr = rRes.error;
+    }
+  }
 
   // Fallback before CRM migration runs
   if (profileErr) {
-    const legacyProfile = await adminClient.from("users").upsert({
+    const db = (await createServerSupabaseClient()) ?? adminClient;
+    const legacyProfile = await db.from("users").upsert({
       id: userId,
       email: data.email,
       full_name: data.full_name,
@@ -1196,15 +1244,6 @@ export async function createStaffUserAction(input: {
     });
     profileErr = legacyProfile.error;
   }
-
-  const { error: roleErr } = await adminClient.from("user_roles").upsert(
-    {
-      user_id: userId,
-      role: data.role,
-      assigned_by: staff.userId,
-    },
-    { onConflict: "user_id" }
-  );
 
   if (profileErr || roleErr) {
     return { ok: false as const, error: profileErr?.message ?? roleErr?.message ?? "RBAC setup failed" };
