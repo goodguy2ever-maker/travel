@@ -1,4 +1,5 @@
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { BranchCode, TourvisorOrderPayload } from "@/types/database";
 
@@ -57,9 +58,17 @@ export function maskSecret(secret?: string): string {
   return `${secret.slice(0, 3)}••••••••${secret.slice(-4)}`;
 }
 
+function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return code === "42P01" || code === "PGRST205" || msg.includes("does not exist") || msg.includes("schema cache");
+}
+
 export async function readTourvisorIntegrationConfig(): Promise<{
   config: TourvisorIntegrationConfig;
   migrationPending: boolean;
+  errorMessage?: string;
 }> {
   const envKey = process.env.TOURVISOR_CRM_API_KEY?.trim();
   const envSecret = process.env.TOURVISOR_WEBHOOK_SECRET?.trim();
@@ -76,34 +85,53 @@ export async function readTourvisorIntegrationConfig(): Promise<{
   }
 
   const adminClient = createAdminSupabaseClient();
-  if (!adminClient) {
+  const fallbackClient = await createServerSupabaseClient();
+  const primaryClient = adminClient ?? fallbackClient;
+
+  if (!primaryClient) {
     return {
-      config: { tourvisor_crm_api_key: envKey, webhook_secret: envSecret },
+      config: { tourvisor_crm_api_key: envKey, webhook_secret: envSecret, default_branch_code: "fergana" },
       migrationPending: false,
     };
   }
 
-  const { data, error } = await adminClient
+  let { data, error } = await primaryClient
     .from("crm_integrations")
     .select("config")
     .eq("key", "tourvisor")
     .maybeSingle();
 
+  if (error && adminClient && fallbackClient && !isMissingTableError(error)) {
+    const retry = await fallbackClient
+      .from("crm_integrations")
+      .select("config")
+      .eq("key", "tourvisor")
+      .maybeSingle();
+    if (!retry.error) {
+      data = retry.data;
+      error = null;
+    }
+  }
+
   if (error) {
+    const missing = isMissingTableError(error);
     return {
       config: {
         tourvisor_crm_api_key: envKey,
         webhook_secret: envSecret,
         default_branch_code: "fergana",
       },
-      migrationPending: true,
+      migrationPending: missing,
+      errorMessage: missing
+        ? undefined
+        : `Нет доступа к таблице crm_integrations (${error.message}). Выполните SQL-грант из 202612220001_grant_service_role.sql.`,
     };
   }
 
   const dbConf = (data?.config as TourvisorIntegrationConfig | undefined) ?? {};
   return {
     config: {
-      default_branch_code: "tashkent",
+      default_branch_code: "fergana",
       ...dbConf,
       tourvisor_crm_api_key: dbConf.tourvisor_crm_api_key || envKey,
       webhook_secret: dbConf.webhook_secret || envSecret,
@@ -117,19 +145,24 @@ export async function saveTourvisorIntegrationConfig(
   actorId?: string
 ): Promise<{ ok: boolean; error?: string }> {
   const adminClient = createAdminSupabaseClient();
-  if (!adminClient) {
+  const serverClient = await createServerSupabaseClient();
+  const writeClient = adminClient ?? serverClient;
+  if (!writeClient) {
     return {
       ok: false,
       error: "Требуется SUPABASE_SERVICE_ROLE_KEY в переменных окружения сервера.",
     };
   }
 
-  const { config: current, migrationPending } = await readTourvisorIntegrationConfig();
+  const { config: current, migrationPending, errorMessage } = await readTourvisorIntegrationConfig();
   if (migrationPending) {
     return {
       ok: false,
       error: "Таблица crm_integrations не найдена. Сначала выполните SQL-миграцию 202612210001.",
     };
+  }
+  if (errorMessage) {
+    return { ok: false, error: errorMessage };
   }
 
   const nextConfig: TourvisorIntegrationConfig = {
@@ -137,14 +170,22 @@ export async function saveTourvisorIntegrationConfig(
     ...patch,
   };
 
-  const { error } = await adminClient.from("crm_integrations").upsert(
-    {
-      key: "tourvisor",
-      config: nextConfig,
-      updated_by: actorId ?? null,
-    },
-    { onConflict: "key" }
-  );
+  const payload = {
+    key: "tourvisor",
+    config: nextConfig,
+    updated_by: actorId ?? null,
+  };
+
+  let { error } = await writeClient
+    .from("crm_integrations")
+    .upsert(payload, { onConflict: "key" });
+
+  if (error && adminClient && serverClient) {
+    const retry = await serverClient
+      .from("crm_integrations")
+      .upsert(payload, { onConflict: "key" });
+    error = retry.error;
+  }
 
   if (error) return { ok: false, error: error.message };
   return { ok: true };

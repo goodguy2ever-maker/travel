@@ -2,7 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Copy, CreditCard, KeyRound, PlugZap, RefreshCw } from "lucide-react";
+import {
+  CheckCircle2,
+  Copy,
+  CreditCard,
+  Eye,
+  EyeOff,
+  KeyRound,
+  PlugZap,
+  RefreshCw,
+  Wand2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   saveTourvisorSettingsAction,
@@ -41,8 +51,24 @@ export function CrmIntegrationsClient({
 
   const [apiKey, setApiKey] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [showWebhookSecret, setShowWebhookSecret] = useState(false);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
+
+  function generateWebhookToken() {
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    const token = `tv_${hex}`;
+    setWebhookSecret(token);
+    setShowWebhookSecret(true);
+    toast.success(
+      locale === "uz"
+        ? "Token yaratildi — saqlash va nusxalash tugmasini bosing"
+        : "Токен сгенерирован — нажмите «Сохранить» и скопируйте URL"
+    );
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -75,7 +101,9 @@ export function CrmIntegrationsClient({
     }
   }
 
-  const webhookSample = `${siteUrl}/api/crm/tourvisor/webhook?token=SECRET_TOKEN`;
+  const webhookSample = `${siteUrl}/api/crm/tourvisor/webhook?token=${
+    webhookSecret.trim() || "SECRET_TOKEN"
+  }`;
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -150,24 +178,60 @@ export function CrmIntegrationsClient({
                 <KeyRound className="inline h-3.5 w-3.5 mr-1 text-[#9c7d44]" />
                 {dict.integrations.newApiKey}
               </label>
-              <Input
-                type="password"
-                placeholder={maskedApiKey || "API key"}
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  type={showApiKey ? "text" : "password"}
+                  placeholder={maskedApiKey || "API key"}
+                  className="pr-10"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey((v) => !v)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-[#222831]/55 hover:text-[#101D2C] cursor-pointer"
+                  aria-label="Toggle API key visibility"
+                >
+                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#222831]/75">
-                {dict.integrations.webhookSecret}
-              </label>
-              <Input
-                type="password"
-                placeholder={maskedWebhookSecret || "Webhook token"}
-                value={webhookSecret}
-                onChange={(e) => setWebhookSecret(e.target.value)}
-              />
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-xs font-medium text-[#222831]/75">
+                  {dict.integrations.webhookSecret}
+                </label>
+                <button
+                  type="button"
+                  onClick={generateWebhookToken}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#090F43] hover:underline cursor-pointer"
+                >
+                  <Wand2 className="h-3.5 w-3.5" />
+                  {locale === "uz" ? "Token yaratish" : "Сгенерировать токен"}
+                </button>
+              </div>
+              <div className="relative">
+                <Input
+                  type={showWebhookSecret ? "text" : "password"}
+                  placeholder={maskedWebhookSecret || "Webhook token"}
+                  className="pr-10"
+                  value={webhookSecret}
+                  onChange={(e) => setWebhookSecret(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowWebhookSecret((v) => !v)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-[#222831]/55 hover:text-[#101D2C] cursor-pointer"
+                  aria-label="Toggle webhook token visibility"
+                >
+                  {showWebhookSecret ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FAF8F5] px-3 py-2 text-xs text-[#222831]/75 border border-[#101D2C]/8">
                 <code className="truncate font-mono">{webhookSample}</code>
                 <button
